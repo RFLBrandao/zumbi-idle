@@ -1042,23 +1042,32 @@ body {
 
 @media (max-width: 820px) {
   body {
-    height: 100dvh;
+    height: auto;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
   .app-container {
     flex-direction: column;
-    height: 100dvh;
+    height: auto;
+    min-height: 100dvh;
   }
   .arena-section {
     flex: none;
-    height: 52dvh;
+    height: 54dvh;
+    min-height: 300px;
   }
   .upgrade-panel {
     width: 100%;
-    flex: 1;
     height: auto;
-    min-height: 0;
+    overflow: visible;
     border-left: none;
     border-top: 1px solid var(--border);
+  }
+  .upgrade-list {
+    overflow: visible;
+    padding-bottom: 32px;
   }
   .start-card {
     max-height: 92dvh;
