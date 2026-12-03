@@ -386,6 +386,43 @@
   });
   window.addEventListener('blur', () => {
     for (const k in keys) keys[k] = false;
+    touchTarget = null;
+  });
+
+  // Touch / Pointer movement on canvas for mobile manual mode
+  let touchTarget = null;
+  function getCanvasWorldPos(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const scale = Math.min(rect.width / WORLD_W, rect.height / WORLD_H);
+    const drawW = WORLD_W * scale;
+    const drawH = WORLD_H * scale;
+    const offsetX = rect.left + (rect.width - drawW) / 2;
+    const offsetY = rect.top + (rect.height - drawH) / 2;
+    return {
+      x: Math.min(Math.max((clientX - offsetX) / scale, 0), WORLD_W),
+      y: Math.min(Math.max((clientY - offsetY) / scale, 0), WORLD_H),
+    };
+  }
+
+  canvas.addEventListener('touchstart', e => {
+    if (state.controlMode !== 'manual' || !gameStarted) return;
+    e.preventDefault();
+    const t = e.touches[0];
+    if (t) touchTarget = getCanvasWorldPos(t.clientX, t.clientY);
+  }, { passive: false });
+
+  canvas.addEventListener('touchmove', e => {
+    if (state.controlMode !== 'manual' || !gameStarted) return;
+    e.preventDefault();
+    const t = e.touches[0];
+    if (t) touchTarget = getCanvasWorldPos(t.clientX, t.clientY);
+  }, { passive: false });
+
+  canvas.addEventListener('touchend', () => {
+    touchTarget = null;
+  });
+  canvas.addEventListener('touchcancel', () => {
+    touchTarget = null;
   });
 
   const GEAR_RARITIES = [
@@ -1513,7 +1550,16 @@
       if (keys['s'] || keys['arrowdown']) moveY += 1;
       if (keys['a'] || keys['arrowleft']) moveX -= 1;
       if (keys['d'] || keys['arrowright']) moveX += 1;
-      aiStateText.textContent = 'Modo Manual (WASD) — Tiro Autônomo';
+      if (moveX === 0 && moveY === 0 && touchTarget) {
+        const tdx = touchTarget.x - player.x;
+        const tdy = touchTarget.y - player.y;
+        const tdist = Math.hypot(tdx, tdy);
+        if (tdist > 10) {
+          moveX = tdx / tdist;
+          moveY = tdy / tdist;
+        }
+      }
+      aiStateText.textContent = 'Modo Manual (WASD / Toque) — Tiro Autônomo';
     } else if (dangerCount > 0) {
       moveX = repelX * 2.2 + wallX * 1.8 + centerPullX * 0.35 + lootX * 0.25;
       moveY = repelY * 2.2 + wallY * 1.8 + centerPullY * 0.35 + lootY * 0.25;
