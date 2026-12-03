@@ -1348,18 +1348,22 @@
       maxLife: 18,
     });
 
+    // Clamp drop coordinates inside reachable arena bounds
+    const clampX = v => Math.min(Math.max(v, 36), width - 36);
+    const clampY = v => Math.min(Math.max(v, 36), height - 36);
+
     // Drop Gold & XP
     drops.push({
-      x: z.x + (Math.random() - 0.5) * 14,
-      y: z.y + (Math.random() - 0.5) * 14,
+      x: clampX(z.x + (Math.random() - 0.5) * 14),
+      y: clampY(z.y + (Math.random() - 0.5) * 14),
       type: 'gold',
       value: z.goldVal,
       radius: z.type === 'boss' ? 9 : 6,
       age: 0,
     });
     drops.push({
-      x: z.x + (Math.random() - 0.5) * 14,
-      y: z.y + (Math.random() - 0.5) * 14,
+      x: clampX(z.x + (Math.random() - 0.5) * 14),
+      y: clampY(z.y + (Math.random() - 0.5) * 14),
       type: 'xp',
       value: z.xpVal,
       radius: 5.5,
@@ -1371,8 +1375,8 @@
     if (Math.random() < gearChance) {
       const item = rollGearItem(z.type === 'boss');
       drops.push({
-        x: z.x,
-        y: z.y,
+        x: clampX(z.x),
+        y: clampY(z.y),
         type: 'gear',
         item,
         radius: 9,
@@ -1383,8 +1387,8 @@
     const cureChance = z.type === 'boss' ? 0.22 : z.type === 'tank' ? 0.015 : 0.003;
     if (Math.random() < cureChance) {
       drops.push({
-        x: z.x + 8,
-        y: z.y - 8,
+        x: clampX(z.x + 8),
+        y: clampY(z.y - 8),
         type: 'cure',
         radius: 9,
       });
