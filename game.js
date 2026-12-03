@@ -2024,6 +2024,31 @@
     if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 25);
   }
 
+  // --- Pixel Art Sprite Loader ---
+  const SPRITE_FILES = {
+    survivor: 'sprites/survivor.png',
+    walker: 'sprites/zombie_walker.png',
+    runner: 'sprites/zombie_runner.png',
+    tank: 'sprites/zombie_tank.png',
+    spitter: 'sprites/zombie_spitter.png',
+    bomber: 'sprites/zombie_bomber.png',
+    boss_butcher: 'sprites/boss_butcher.png',
+    boss_toxic: 'sprites/boss_toxic.png',
+    boss_infernal: 'sprites/boss_infernal.png',
+    boss_tyrant: 'sprites/boss_tyrant.png',
+  };
+  const SPRITES = {};
+  for (const [key, src] of Object.entries(SPRITE_FILES)) {
+    const img = new Image();
+    img.src = src;
+    SPRITES[key] = img;
+  }
+
+  function isSpriteReady(key) {
+    const img = SPRITES[key];
+    return img && img.complete && img.naturalWidth > 0;
+  }
+
   // --- Sprite Renderers ---
   function drawSurvivorSprite(p, stats) {
     ctx.save();
@@ -2032,10 +2057,33 @@
     // Ground shadow
     ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
     ctx.beginPath();
-    ctx.ellipse(2, 6, p.radius * 0.95, p.radius * 0.65, 0, 0, Math.PI * 2);
+    ctx.ellipse(2, 8, p.radius * 1.0, p.radius * 0.65, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.rotate(p.angle);
+    const bob = Math.sin(p.walkCycle) * 0.08;
+    ctx.rotate(p.angle + bob);
+
+    if (isSpriteReady('survivor')) {
+      const sz = p.radius * 3.1;
+      ctx.imageSmoothingEnabled = false;
+      if (p.hitFlash > 0) ctx.filter = 'brightness(2.2) saturate(2) hue-rotate(-30deg)';
+      ctx.drawImage(SPRITES.survivor, -sz / 2, -sz / 2, sz, sz);
+      ctx.filter = 'none';
+
+      // Muzzle flash cone
+      if (p.muzzleFlash > 0) {
+        ctx.fillStyle = '#ffdf6b';
+        ctx.beginPath();
+        ctx.moveTo(sz * 0.45, 2);
+        ctx.lineTo(sz * 0.72, -5);
+        ctx.lineTo(sz * 0.65, 2);
+        ctx.lineTo(sz * 0.72, 9);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
 
     const step = Math.sin(p.walkCycle) * 4.5;
 
@@ -2149,6 +2197,17 @@
               ? 'rgba(188, 140, 255, 0.26)'
               : 'rgba(218, 54, 51, 0.22)';
     ctx.fill();
+
+    const bossSpriteKey = `boss_${v}`;
+    if (isSpriteReady(bossSpriteKey)) {
+      const sz = r * 2.85;
+      ctx.imageSmoothingEnabled = false;
+      if (isHit) ctx.filter = 'brightness(2.8)';
+      ctx.drawImage(SPRITES[bossSpriteKey], -sz / 2, -sz / 2, sz, sz);
+      ctx.filter = 'none';
+      ctx.restore();
+      return;
+    }
 
     ctx.strokeStyle = '#0d1117';
     ctx.lineWidth = 2;
@@ -2357,8 +2416,29 @@
     ctx.rotate(z.angle + sway);
 
     const r = z.radius;
-    const armReach = Math.sin(z.walkCycle) * 2.5;
     const isHit = z.hitFlash > 0;
+
+    if (isSpriteReady(z.type)) {
+      const sz = r * 3.1;
+      ctx.imageSmoothingEnabled = false;
+      if (isHit) ctx.filter = 'brightness(2.8)';
+      ctx.drawImage(SPRITES[z.type], -sz / 2, -sz / 2, sz, sz);
+      ctx.filter = 'none';
+      ctx.restore();
+
+      if (z.hp < z.maxHp) {
+        const bw = z.radius * 2.1;
+        const bx = z.x - bw / 2;
+        const by = z.y - z.radius - 12;
+        ctx.fillStyle = '#0d1117';
+        ctx.fillRect(bx, by, bw, 4);
+        ctx.fillStyle = '#f85149';
+        ctx.fillRect(bx, by, bw * Math.max(0, z.hp / z.maxHp), 4);
+      }
+      return;
+    }
+
+    const armReach = Math.sin(z.walkCycle) * 2.5;
 
     // Palette per zombie type
     let skin = '#6f8f5e';
