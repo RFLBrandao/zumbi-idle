@@ -56,6 +56,7 @@
   const btnSpeed = document.getElementById('btn-speed');
   const btnPause = document.getElementById('btn-pause');
   const btnTogglePanel = document.getElementById('btn-toggle-panel');
+  const btnClosePanel = document.getElementById('btn-close-panel');
   const upgradePanelEl = document.querySelector('.upgrade-panel');
   const virtualJoystick = document.getElementById('virtual-joystick');
   const joystickKnob = document.getElementById('joystick-knob');
@@ -3392,6 +3393,9 @@
       const isCurrentlyOpen = !upgradePanelEl.classList.contains('collapsed');
       setPanelOpen(!isCurrentlyOpen);
     });
+  }
+  if (btnClosePanel) {
+    btnClosePanel.addEventListener('click', () => setPanelOpen(false));
   }
 
   btnMode.addEventListener('click', () => {

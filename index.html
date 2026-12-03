@@ -193,6 +193,7 @@
             <button class="buy-mult-btn active" data-mult="1">x1</button>
             <button class="buy-mult-btn" data-mult="5">x5</button>
             <button class="buy-mult-btn" data-mult="max">Máx</button>
+            <button id="btn-close-panel" class="ctrl-btn danger" title="Fechar Menu">✕</button>
           </div>
         </div>
         <div class="auto-upg-row">
@@ -262,7 +263,7 @@
 
   <div id="gear-tooltip" class="gear-tooltip hidden"></div>
   <script type="module" src="discord-init.js"></script>
-  <script src="game.js?v=7"></script>
+  <script src="game.js?v=8"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
