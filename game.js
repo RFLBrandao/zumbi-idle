@@ -1063,13 +1063,53 @@
 
     if (isBoss) {
       type = 'boss';
-      radius = 30;
-      speed = (46 + Math.min(30, w * 1.1)) * diff.spdMult;
-      hp = Math.round(420 * hpScale);
-      damage = Math.round((26 + w * 4.8) * diff.dmgMult);
-      color = '#da3633';
-      goldVal = Math.round(45 + w * 14);
-      xpVal = Math.round(50 + w * 12);
+      const bossTier = Math.max(1, Math.floor(w / 5));
+      const bossVariants = [
+        { id: 'butcher', name: '👹 CARNICEIRO', color: '#da3633', radius: 30 },
+        { id: 'toxic', name: '☣️ RAINHA TÓXICA', color: '#3fb950', radius: 32 },
+        { id: 'infernal', name: '💥 DEMOLIDOR INFERNAL', color: '#f0883e', radius: 34 },
+        { id: 'tyrant', name: '👑 TIRANO ABISSAL', color: '#bc8cff', radius: 36 },
+      ];
+      const variant = bossVariants[(bossTier - 1) % bossVariants.length];
+      const tierHpMult = 1 + (bossTier - 1) * 0.4;
+      const tierDmgMult = 1 + (bossTier - 1) * 0.18;
+      const tierSpdMult = 1 + (bossTier - 1) * 0.06;
+
+      radius = Math.min(44, variant.radius + Math.floor((bossTier - 1) / 4) * 3);
+      speed = (46 + Math.min(34, w * 1.15)) * diff.spdMult * tierSpdMult;
+      hp = Math.round(440 * hpScale * tierHpMult);
+      damage = Math.round((26 + w * 4.8) * diff.dmgMult * tierDmgMult);
+      color = variant.color;
+      goldVal = Math.round((50 + w * 16) * (1 + (bossTier - 1) * 0.25));
+      xpVal = Math.round((55 + w * 14) * (1 + (bossTier - 1) * 0.2));
+
+      zombies.push({
+        x,
+        y,
+        radius,
+        speed,
+        hp,
+        maxHp: hp,
+        damage,
+        color,
+        type,
+        bossVariant: variant.id,
+        bossName: `${variant.name} (Nv.${bossTier})`,
+        bossTier,
+        goldVal,
+        xpVal,
+        angle: 0,
+        walkCycle: Math.random() * Math.PI * 2,
+        hitFlash: 0,
+        hitCooldown: 0,
+        droneHitCooldown: 0,
+        shootCooldown: Math.max(1.8, 3.2 - bossTier * 0.15),
+        chargeCooldown: Math.max(3.2, 5.2 - bossTier * 0.2),
+        chargeTime: 0,
+        chargeAngle: 0,
+        summonCooldown: Math.max(4.8, 7.5 - bossTier * 0.25),
+      });
+      return;
     } else if (!forcedType) {
       const r = Math.random();
       if (w >= 2 && r < 0.22) {
@@ -1730,10 +1770,12 @@
         }
       }
 
-      // Boss special abilities: Charge & Summon
+      // Boss special abilities per variant (scales harder every boss wave!)
       if (z.type === 'boss') {
         z.chargeCooldown -= dt;
         z.summonCooldown -= dt;
+        z.shootCooldown -= dt;
+
         if (z.chargeTime > 0) {
           z.chargeTime -= dt;
           z.x += Math.cos(z.chargeAngle) * z.speed * 3.1 * dt;
@@ -1741,20 +1783,83 @@
           z.angle = z.chargeAngle;
           z.walkCycle += dt * 14;
         } else {
-          if (z.chargeCooldown <= 0 && dist < 340) {
-            z.chargeCooldown = 5.5;
+          // Variant-specific ranged / AOE attacks
+          if (z.bossVariant === 'toxic' && z.shootCooldown <= 0 && dist < 440) {
+            z.shootCooldown = Math.max(1.8, 3.0 - (z.bossTier || 1) * 0.12);
+            const baseAng = Math.atan2(dy, dx);
+            for (let k = -2; k <= 2; k++) {
+              const ang = baseAng + k * 0.2;
+              enemyBullets.push({
+                x: z.x + Math.cos(ang) * z.radius,
+                y: z.y + Math.sin(ang) * z.radius,
+                vx: Math.cos(ang) * 255,
+                vy: Math.sin(ang) * 255,
+                damage: Math.round(z.damage * 0.7),
+                radius: 6,
+                life: 2.3,
+              });
+            }
+            addFloatingText(z.x, z.y - z.radius - 10, '🧪 RAJADA ÁCIDA!', '#7ee787', 13);
+          } else if (z.bossVariant === 'tyrant' && z.shootCooldown <= 0 && dist < 480) {
+            z.shootCooldown = Math.max(2.2, 3.5 - (z.bossTier || 1) * 0.12);
+            for (let k = 0; k < 8; k++) {
+              const ang = (k * Math.PI * 2) / 8 + worldTime;
+              enemyBullets.push({
+                x: z.x + Math.cos(ang) * z.radius,
+                y: z.y + Math.sin(ang) * z.radius,
+                vx: Math.cos(ang) * 240,
+                vy: Math.sin(ang) * 240,
+                damage: Math.round(z.damage * 0.75),
+                radius: 6.5,
+                life: 2.5,
+              });
+            }
+            addFloatingText(z.x, z.y - z.radius - 10, '👑 ANEL ABISSAL!', '#bc8cff', 14);
+          } else if (z.bossVariant === 'infernal' && z.shootCooldown <= 0 && dist < 240) {
+            z.shootCooldown = Math.max(2.6, 4.0 - (z.bossTier || 1) * 0.15);
+            const blastR = 135;
+            shockwaves.push({
+              x: z.x,
+              y: z.y,
+              radius: z.radius,
+              maxRadius: blastR,
+              life: 0.35,
+              maxLife: 0.35,
+              color: '#f0883e',
+            });
+            playSfx('explosion');
+            screenShake = Math.max(screenShake, 8);
+            addFloatingText(z.x, z.y - z.radius - 10, '💥 ONDA INFERNAL!', '#f0883e', 14);
+            if (dist <= blastR) {
+              if (damagePlayer(Math.round(z.damage * 0.85), false, 'boss')) break;
+            }
+          }
+
+          // Charge (Butcher, Infernal, Tyrant)
+          if (z.bossVariant !== 'toxic' && z.chargeCooldown <= 0 && dist < 360) {
+            z.chargeCooldown = Math.max(3.2, 5.4 - (z.bossTier || 1) * 0.2);
             z.chargeTime = 0.65;
             z.chargeAngle = Math.atan2(dy, dx);
             addFloatingText(z.x, z.y - z.radius - 10, '⚡ INVESTIDA!', '#ff7b72', 14);
           }
-          if (z.summonCooldown <= 0 && zombies.length < 65) {
-            z.summonCooldown = 8.0;
-            for (let s = 0; s < 2; s++) {
+
+          // Summon minions (type matches boss!)
+          if (z.summonCooldown <= 0 && zombies.length < 68) {
+            z.summonCooldown = Math.max(4.8, 7.8 - (z.bossTier || 1) * 0.25);
+            const minionType =
+              z.bossVariant === 'toxic'
+                ? 'spitter'
+                : z.bossVariant === 'infernal'
+                  ? 'bomber'
+                  : 'runner';
+            const count = Math.min(4, 2 + Math.floor((z.bossTier || 1) / 3));
+            for (let s = 0; s < count; s++) {
               const ang = Math.random() * Math.PI * 2;
-              spawnZombie(false, 'runner', z.x + Math.cos(ang) * 42, z.y + Math.sin(ang) * 42);
+              spawnZombie(false, minionType, z.x + Math.cos(ang) * 48, z.y + Math.sin(ang) * 48);
             }
             addFloatingText(z.x, z.y - z.radius - 10, '🧟 INVOCAÇÃO!', '#bc8cff', 13);
           }
+
           z.x += (dx / dist) * curSpeed * dt;
           z.y += (dy / dist) * curSpeed * dt;
           z.angle = Math.atan2(dy, dx);
@@ -2008,7 +2113,233 @@
     ctx.restore();
   }
 
+  function drawBossSprite(z) {
+    ctx.save();
+    ctx.translate(z.x, z.y);
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+    ctx.beginPath();
+    ctx.ellipse(3, z.radius * 0.42, z.radius * 1.05, z.radius * 0.65, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const sway = Math.sin(z.walkCycle) * 0.1;
+    ctx.rotate(z.angle + sway);
+
+    const r = z.radius;
+    const isHit = z.hitFlash > 0;
+    const v = z.bossVariant || 'butcher';
+    const pulse = 0.5 + 0.5 * Math.sin(worldTime * 6);
+
+    // Outer Aura
+    ctx.beginPath();
+    ctx.arc(0, 0, r * (1.28 + pulse * 0.1), 0, Math.PI * 2);
+    ctx.fillStyle =
+      z.chargeTime > 0
+        ? 'rgba(255, 60, 40, 0.4)'
+        : v === 'toxic'
+          ? 'rgba(63, 185, 80, 0.22)'
+          : v === 'infernal'
+            ? 'rgba(240, 136, 62, 0.25)'
+            : v === 'tyrant'
+              ? 'rgba(188, 140, 255, 0.26)'
+              : 'rgba(218, 54, 51, 0.22)';
+    ctx.fill();
+
+    ctx.strokeStyle = '#0d1117';
+    ctx.lineWidth = 2;
+
+    if (v === 'toxic') {
+      // RAINHA TÓXICA: 4 tentáculos + sacos ácidos pulsantes + corpo orgânico
+      ctx.strokeStyle = isHit ? '#fff' : '#2ea043';
+      ctx.lineWidth = 5;
+      for (let t = 0; t < 4; t++) {
+        const side = t < 2 ? -1 : 1;
+        const offset = (t % 2 === 0 ? -0.35 : 0.35) + Math.sin(worldTime * 5 + t) * 0.18;
+        ctx.beginPath();
+        ctx.moveTo(0, side * r * 0.5);
+        ctx.quadraticCurveTo(r * 0.5, side * r * (1.2 + offset * 0.4), r * 1.2, side * r * (0.75 + offset * 0.3));
+        ctx.stroke();
+      }
+      // Organic abdomen
+      ctx.fillStyle = isHit ? '#ffffff' : '#1b4728';
+      ctx.strokeStyle = '#0d1117';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.2, 0, r * 0.95, r * 0.82, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Glowing acid sacs on back
+      if (!isHit) {
+        ctx.fillStyle = '#7ee787';
+        ctx.beginPath();
+        ctx.arc(-r * 0.45, -r * 0.35, r * (0.24 + pulse * 0.05), 0, Math.PI * 2);
+        ctx.arc(-r * 0.45, r * 0.35, r * (0.24 + pulse * 0.05), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Head
+      ctx.fillStyle = isHit ? '#ffffff' : '#3fb950';
+      ctx.beginPath();
+      ctx.arc(r * 0.35, 0, r * 0.48, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // 3 Acid Eyes
+      if (!isHit) {
+        ctx.fillStyle = '#d2ff00';
+        ctx.beginPath();
+        ctx.arc(r * 0.62, -r * 0.18, 3.2, 0, Math.PI * 2);
+        ctx.arc(r * 0.62, r * 0.18, 3.2, 0, Math.PI * 2);
+        ctx.arc(r * 0.72, 0, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (v === 'infernal') {
+      // DEMOLIDOR INFERNAL: Chassi hexagonal blindado + núcleo de magma + braços-canhão
+      ctx.fillStyle = isHit ? '#ffffff' : '#3d241c';
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const ang = (i * Math.PI) / 3;
+        const px = Math.cos(ang) * r * 0.95;
+        const py = Math.sin(ang) * r * 0.95;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Heavy Molten Arms
+      ctx.fillStyle = isHit ? '#ffffff' : '#6e2c1a';
+      ctx.beginPath();
+      ctx.roundRect(r * 0.1, -r * 1.08, r * 0.95, r * 0.44, 5);
+      ctx.roundRect(r * 0.1, r * 0.64, r * 0.95, r * 0.44, 5);
+      ctx.fill();
+      ctx.stroke();
+      // Magma core
+      if (!isHit) {
+        ctx.fillStyle = '#ffdf6b';
+        ctx.beginPath();
+        ctx.arc(-r * 0.15, 0, r * (0.34 + pulse * 0.08), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#f0883e';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+      // Armored Helmet Head
+      ctx.fillStyle = isHit ? '#ffffff' : '#261714';
+      ctx.strokeStyle = '#0d1117';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(r * 0.28, 0, r * 0.46, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      if (!isHit) {
+        ctx.fillStyle = '#ff9800';
+        ctx.fillRect(r * 0.46, -r * 0.24, 6, r * 0.48);
+      }
+    } else if (v === 'tyrant') {
+      // TIRANO ABISSAL: Anel rúnico giratório + garras longas + chifres reais
+      ctx.save();
+      ctx.rotate(worldTime * 2);
+      ctx.strokeStyle = 'rgba(188, 140, 255, 0.55)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.18, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Long Abyssal Claws
+      ctx.fillStyle = isHit ? '#ffffff' : '#4a286e';
+      ctx.beginPath();
+      ctx.roundRect(r * 0.1, -r * 1.1, r * 1.15, r * 0.38, 6);
+      ctx.roundRect(r * 0.1, r * 0.72, r * 1.15, r * 0.38, 6);
+      ctx.fill();
+      ctx.stroke();
+      // Cape / Torso
+      ctx.fillStyle = isHit ? '#ffffff' : '#241438';
+      ctx.beginPath();
+      ctx.roundRect(-r * 0.9, -r * 0.92, r * 1.35, r * 1.84, r * 0.45);
+      ctx.fill();
+      ctx.stroke();
+      // Horns
+      ctx.fillStyle = isHit ? '#ffffff' : '#d2a8ff';
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.5);
+      ctx.lineTo(-r * 0.35, -r * 1.25);
+      ctx.lineTo(r * 0.35, -r * 0.65);
+      ctx.moveTo(0, r * 0.5);
+      ctx.lineTo(-r * 0.35, r * 1.25);
+      ctx.lineTo(r * 0.35, r * 0.65);
+      ctx.fill();
+      // Head
+      ctx.fillStyle = isHit ? '#ffffff' : '#6e40c9';
+      ctx.beginPath();
+      ctx.arc(r * 0.2, 0, r * 0.52, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      if (!isHit) {
+        ctx.fillStyle = '#ff2e93';
+        ctx.beginPath();
+        ctx.arc(r * 0.5, -r * 0.2, 4, 0, Math.PI * 2);
+        ctx.arc(r * 0.5, r * 0.2, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      // CARNICEIRO (Onda 5): Braços gigantes + Cutelo metálico + Ombreiras com espinhos
+      const armReach = Math.sin(z.walkCycle) * 3;
+      ctx.fillStyle = isHit ? '#ffffff' : '#6e2c32';
+      ctx.beginPath();
+      ctx.roundRect(r * 0.1, -r * 1.02, r * 1.05 + armReach, r * 0.44, 5);
+      ctx.roundRect(r * 0.1, r * 0.58, r * 1.05 - armReach, r * 0.44, 5);
+      ctx.fill();
+      ctx.stroke();
+      // Giant Cleaver Blade in right hand
+      if (!isHit) {
+        ctx.fillStyle = '#9aa5b1';
+        ctx.fillRect(r * 0.9, r * 0.65, r * 0.7, r * 0.3);
+        ctx.fillStyle = '#da3633';
+        ctx.fillRect(r * 1.3, r * 0.65, r * 0.3, r * 0.3);
+      }
+      // Broad Torso + Bloody Apron
+      ctx.fillStyle = isHit ? '#ffffff' : '#2b161a';
+      ctx.beginPath();
+      ctx.roundRect(-r * 0.78, -r * 0.92, r * 1.25, r * 1.84, r * 0.4);
+      ctx.fill();
+      ctx.stroke();
+      // Spiked Shoulder Pads
+      if (!isHit) {
+        ctx.fillStyle = '#8b949e';
+        ctx.beginPath();
+        ctx.moveTo(-6, -r * 0.9);
+        ctx.lineTo(2, -r * 1.32);
+        ctx.lineTo(10, -r * 0.85);
+        ctx.moveTo(-6, r * 0.9);
+        ctx.lineTo(2, r * 1.32);
+        ctx.lineTo(10, r * 0.85);
+        ctx.fill();
+      }
+      // Head
+      ctx.fillStyle = isHit ? '#ffffff' : '#5e2328';
+      ctx.beginPath();
+      ctx.arc(r * 0.15, 0, r * 0.56, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      if (!isHit) {
+        ctx.fillStyle = '#ff3b30';
+        ctx.beginPath();
+        ctx.arc(r * 0.46, -r * 0.2, 3.8, 0, Math.PI * 2);
+        ctx.arc(r * 0.46, r * 0.2, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.restore();
+  }
+
   function drawZombieSprite(z) {
+    if (z.type === 'boss') {
+      drawBossSprite(z);
+      return;
+    }
     ctx.save();
     ctx.translate(z.x, z.y);
 
@@ -2385,6 +2716,8 @@
     // Boss bar
     if (boss) {
       bossBarContainer.classList.remove('hidden');
+      const labelSpan = bossBarContainer.querySelector('.boss-bar-label span');
+      if (labelSpan) labelSpan.textContent = boss.bossName || '⚠ CHEFE DA ONDA';
       bossBarFill.style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
       bossHpText.textContent = `${Math.ceil(boss.hp)} / ${boss.maxHp}`;
     } else {
