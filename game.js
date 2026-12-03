@@ -292,7 +292,7 @@
       damage: Math.round(12 + u.damage * 4 + lvlBonusDmg + gearDmg),
       fireRate: +(2.0 + u.fireRate * 0.35 + gearRate).toFixed(2),
       maxHp: Math.round(100 + u.maxHp * 35 + lvlBonusHp + gearHp),
-      armor: Math.min(65, Math.round(gearArmor)),
+      armor: Math.min(75, Math.round(gearArmor)),
       regen: +(0.5 + u.regen * 1.5 + gearRegen).toFixed(1),
       moveSpeed: 135 + u.moveSpeed * 12 + gearSpd,
       critChance: Math.min(0.85, 0.05 + u.crit * 0.04 + gearCrit / 100),
@@ -501,7 +501,22 @@
     const slotKeys = ['weapon', 'helmet', 'vest', 'boots'];
     const slot = slotKeys[Math.floor(Math.random() * slotKeys.length)];
     const w = state.wave;
-    const scale = (1 + (w - 1) * 0.14) * rar.mult;
+    // Wave Tier brackets: 1-10 = T1, 11-20 = T2, 21-30 = T3, 31-40 = T4...
+    const waveTier = Math.floor((w - 1) / 10) + 1;
+    const tierMult = Math.pow(2.6, waveTier - 1);
+    const inTierProgress = 1 + ((w - 1) % 10) * 0.06;
+    const scale = tierMult * inTierProgress * rar.mult;
+
+    // Tier caps so T1 (1-10) stays bounded, T2 (11-20) jumps higher, T3 (21-30) jumps higher...
+    const capDmg = Math.round(28 * tierMult);
+    const capHp = Math.round(140 * tierMult);
+    const capRegen = +(6 * tierMult).toFixed(1);
+    const capLifesteal = Math.max(2, Math.round(6 * tierMult));
+    const capArmor = Math.min(35, 14 + (waveTier - 1) * 5);
+    const capRate = +(Math.min(3.5, 0.9 + (waveTier - 1) * 0.45)).toFixed(2);
+    const capSpeed = Math.min(35, 16 + (waveTier - 1) * 4);
+    const capCrit = Math.min(35, 14 + (waveTier - 1) * 5);
+    const capPierce = Math.min(30, 12 + (waveTier - 1) * 4);
 
     const item = {
       slot,
@@ -509,7 +524,8 @@
       name: GEAR_SLOTS[slot].names[rarityIdx],
       rarity: rar.id,
       rarityTier: rar.tier,
-      rarityLabel: `${rar.label} (${rar.options} op.)`,
+      waveTier,
+      rarityLabel: `T${waveTier} ${rar.label} (${rar.options} op.)`,
       color: rar.color,
       damage: 0,
       fireRate: 0,
@@ -537,15 +553,15 @@
     }
 
     for (const stat of chosen) {
-      if (stat === 'damage') item.damage = Math.max(3, Math.round(5 * scale));
-      else if (stat === 'fireRate') item.fireRate = +(Math.min(2.5, 0.22 * scale)).toFixed(2);
-      else if (stat === 'armor') item.armor = Math.min(22, Math.max(2, Math.round(3.5 * scale)));
-      else if (stat === 'hp') item.hp = Math.round(24 * scale);
-      else if (stat === 'regen') item.regen = +(0.8 * scale).toFixed(1);
-      else if (stat === 'speed') item.speed = Math.min(25, Math.max(4, Math.round(5 * scale)));
-      else if (stat === 'crit') item.crit = Math.min(25, Math.max(2, Math.round(3 * scale)));
-      else if (stat === 'lifesteal') item.lifesteal = Math.max(1, Math.round(1.5 * scale));
-      else if (stat === 'pierceDmg') item.pierceDmg = Math.min(20, Math.max(2, Math.round(3 * scale)));
+      if (stat === 'damage') item.damage = Math.min(capDmg, Math.max(3, Math.round(5.5 * scale)));
+      else if (stat === 'fireRate') item.fireRate = +(Math.min(capRate, 0.22 * rar.mult * (1 + (waveTier - 1) * 0.35))).toFixed(2);
+      else if (stat === 'armor') item.armor = Math.min(capArmor, Math.max(2, Math.round(3.5 * rar.mult * (1 + (waveTier - 1) * 0.28))));
+      else if (stat === 'hp') item.hp = Math.min(capHp, Math.round(28 * scale));
+      else if (stat === 'regen') item.regen = +(Math.min(capRegen, 0.9 * scale)).toFixed(1);
+      else if (stat === 'speed') item.speed = Math.min(capSpeed, Math.max(4, Math.round(4.5 * rar.mult * (1 + (waveTier - 1) * 0.2))));
+      else if (stat === 'crit') item.crit = Math.min(capCrit, Math.max(2, Math.round(3 * rar.mult * (1 + (waveTier - 1) * 0.25))));
+      else if (stat === 'lifesteal') item.lifesteal = Math.min(capLifesteal, Math.max(1, Math.round(1.6 * scale)));
+      else if (stat === 'pierceDmg') item.pierceDmg = Math.min(capPierce, Math.max(2, Math.round(3 * rar.mult * (1 + (waveTier - 1) * 0.25))));
     }
 
     return item;
@@ -1097,7 +1113,7 @@
 
     const w = state.wave;
     const diff = getDiff();
-    const hpScale = Math.pow(1.28, w - 1) * diff.hpMult;
+    const hpScale = Math.pow(1.23, w - 1) * diff.hpMult;
 
     let type = forcedType || 'walker';
     let radius = 13;
