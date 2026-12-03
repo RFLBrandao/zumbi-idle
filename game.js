@@ -310,10 +310,11 @@
       gearPierceDmg += item.pierceDmg || 0;
     }
 
-    const lvlBonusDmg = (state.level - 1) * 1.5;
-    const lvlBonusHp = (state.level - 1) * 10;
+    const lvlBonusDmg = (state.level - 1) * 4;
+    const lvlBonusHp = (state.level - 1) * 18;
+    const upgDmg = u.damage * 6 + Math.floor(u.damage / 5) * u.damage;
     return {
-      damage: Math.round(12 + u.damage * 4 + lvlBonusDmg + gearDmg),
+      damage: Math.round(12 + upgDmg + lvlBonusDmg + gearDmg),
       fireRate: +(2.0 + u.fireRate * 0.35 + gearRate).toFixed(2),
       maxHp: Math.round(100 + u.maxHp * 35 + lvlBonusHp + gearHp),
       armor: Math.min(75, Math.round(gearArmor)),
@@ -1226,7 +1227,7 @@
 
     const w = state.wave;
     const diff = getDiff();
-    const hpScale = Math.pow(1.23, w - 1) * diff.hpMult;
+    const hpScale = Math.pow(1.16, w - 1) * diff.hpMult;
 
     let type = forcedType || 'walker';
     let radius = 13;
@@ -1247,13 +1248,13 @@
         { id: 'tyrant', name: '👑 TIRANO ABISSAL', color: '#bc8cff', radius: 36 },
       ];
       const variant = bossVariants[(bossTier - 1) % bossVariants.length];
-      const tierHpMult = 1 + (bossTier - 1) * 0.4;
-      const tierDmgMult = 1 + (bossTier - 1) * 0.18;
-      const tierSpdMult = 1 + (bossTier - 1) * 0.06;
+      const tierHpMult = 1 + (bossTier - 1) * 0.25;
+      const tierDmgMult = 1 + (bossTier - 1) * 0.14;
+      const tierSpdMult = 1 + (bossTier - 1) * 0.05;
 
       radius = Math.min(44, variant.radius + Math.floor((bossTier - 1) / 4) * 3);
       speed = (46 + Math.min(34, w * 1.15)) * diff.spdMult * tierSpdMult;
-      hp = Math.round(440 * hpScale * tierHpMult);
+      hp = Math.round(310 * hpScale * tierHpMult);
       damage = Math.round((26 + w * 4.8) * diff.dmgMult * tierDmgMult);
       color = variant.color;
       goldVal = Math.round((50 + w * 16) * (1 + (bossTier - 1) * 0.25));
