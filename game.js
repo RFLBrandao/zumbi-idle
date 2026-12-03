@@ -27,9 +27,14 @@
   const statRate = document.getElementById('stat-rate');
   const statArmor = document.getElementById('stat-armor');
   const statSpd = document.getElementById('stat-spd');
-  const btnToggleStats = document.getElementById('btn-toggle-stats');
   const fullStatsPanel = document.getElementById('full-stats-panel');
+  const gearDetailsList = document.getElementById('gear-details-list');
   const upgradeListEl = document.getElementById('upgrade-list');
+  const tabBtns = document.querySelectorAll('.tab-btn');
+  const tabStatusEl = document.getElementById('tab-status');
+  const tabItemsEl = document.getElementById('tab-items');
+  const tabUpgradesEl = document.getElementById('tab-upgrades');
+  let activeTab = 'status';
 
   const slotEls = {
     weapon: document.getElementById('slot-weapon'),
@@ -94,10 +99,11 @@
     },
   };
 
-  // Upgrade definitions
+  // Upgrade definitions (with tab category: attack / defense / special)
   const UPGRADES = [
     {
       id: 'damage',
+      category: 'attack',
       icon: '🔫',
       name: 'Poder de Fogo',
       desc: '+4 de dano por tiro',
@@ -107,6 +113,7 @@
     },
     {
       id: 'fireRate',
+      category: 'attack',
       icon: '⚡',
       name: 'Cadência de Tiro',
       desc: '+0.35 tiros/seg',
@@ -115,34 +122,8 @@
       maxLevel: 40,
     },
     {
-      id: 'maxHp',
-      icon: '❤️',
-      name: 'Armadura / Vida',
-      desc: '+35 HP máx. e cura',
-      baseCost: 18,
-      costScale: 1.36,
-      maxLevel: 999,
-    },
-    {
-      id: 'regen',
-      icon: '🩹',
-      name: 'Regeneração',
-      desc: '+1.5 HP por segundo',
-      baseCost: 25,
-      costScale: 1.45,
-      maxLevel: 50,
-    },
-    {
-      id: 'moveSpeed',
-      icon: '👟',
-      name: 'Agilidade',
-      desc: '+12 velocidade de esquiva',
-      baseCost: 22,
-      costScale: 1.4,
-      maxLevel: 25,
-    },
-    {
       id: 'crit',
+      category: 'attack',
       icon: '🎯',
       name: 'Mira Crítica',
       desc: '+4% chance crítica (2.2x)',
@@ -152,6 +133,7 @@
     },
     {
       id: 'multishot',
+      category: 'attack',
       icon: '🔥',
       name: 'Tiro Múltiplo',
       desc: '+1 projétil em leque',
@@ -162,6 +144,7 @@
     },
     {
       id: 'pierce',
+      category: 'attack',
       icon: '☄️',
       name: 'Tiro Penetrante',
       desc: '+4% chance de tiro perfurante (150% dano)',
@@ -170,31 +153,64 @@
       maxLevel: 15,
     },
     {
-      id: 'drones',
-      icon: '🛸',
-      name: 'Drone Orbital',
-      desc: '+1 lâmina/drone giratório',
-      baseCost: 90,
-      costScale: 2.1,
-      maxLevel: 6,
+      id: 'maxHp',
+      category: 'defense',
+      icon: '❤️',
+      name: 'Armadura / Vida',
+      desc: '+35 HP máx. e cura',
+      baseCost: 18,
+      costScale: 1.36,
+      maxLevel: 999,
     },
     {
-      id: 'nova',
-      icon: '💥',
-      name: 'Onda de Choque',
-      desc: 'Pulso elétrico que repele zumbis',
-      baseCost: 110,
-      costScale: 1.9,
-      maxLevel: 10,
+      id: 'regen',
+      category: 'defense',
+      icon: '🩹',
+      name: 'Regeneração',
+      desc: '+1.5 HP por segundo',
+      baseCost: 25,
+      costScale: 1.45,
+      maxLevel: 50,
+    },
+    {
+      id: 'moveSpeed',
+      category: 'defense',
+      icon: '👟',
+      name: 'Agilidade',
+      desc: '+12 velocidade de esquiva',
+      baseCost: 22,
+      costScale: 1.4,
+      maxLevel: 25,
     },
     {
       id: 'magnet',
+      category: 'defense',
       icon: '🧲',
       name: 'Ímã de Sucata',
       desc: '+30 alcance de coleta',
       baseCost: 25,
       costScale: 1.45,
       maxLevel: 15,
+    },
+    {
+      id: 'drones',
+      category: 'special',
+      icon: '🛸',
+      name: 'Drone Orbital',
+      desc: '+1 drone (fatia e atira 50% dano/cadência)',
+      baseCost: 90,
+      costScale: 2.1,
+      maxLevel: 6,
+    },
+    {
+      id: 'nova',
+      category: 'special',
+      icon: '💥',
+      name: 'Onda de Choque',
+      desc: 'Pulso elétrico que repele zumbis',
+      baseCost: 110,
+      costScale: 1.9,
+      maxLevel: 10,
     },
   ];
 
@@ -624,14 +640,22 @@
         el.title = 'Slot vazio';
       }
     }
-    if (btnGrenade) {
-    btnGrenade.addEventListener('click', useGrenadeSpecial);
-  }
-
-  if (slotCure) {
+    if (slotCure) {
       const c = state.cures || 0;
       slotCure.querySelector('.gear-label').textContent = `${c}`;
       slotCure.classList.toggle('has-cure', c > 0);
+    }
+    if (gearDetailsList) {
+      const labels = { weapon: '🔫 Arma', helmet: '⛑️ Capacete', vest: '🦺 Colete', boots: '🥾 Botas' };
+      gearDetailsList.innerHTML = ['weapon', 'helmet', 'vest', 'boots']
+        .map(k => {
+          const it = eq[k];
+          if (!it) {
+            return `<div class="gear-detail-card"><strong style="color:#8b949e">${labels[k]}:</strong> <span style="color:#8b949e">Vazio</span></div>`;
+          }
+          return `<div class="gear-detail-card" style="border-color:${it.color}"><span style="font-size:10px;font-weight:800;color:${it.color}">${it.rarityLabel}</span><br>${formatGearStats(it)}</div>`;
+        })
+        .join('');
     }
   }
 
@@ -992,10 +1016,14 @@
   }
   window.addEventListener('resize', resizeCanvas);
 
-  // Build Upgrade UI
+  // Build Upgrade UI (filtered by active tab category)
   function renderUpgrades() {
     upgradeListEl.innerHTML = '';
-    UPGRADES.forEach(upg => {
+    const list =
+      activeTab === 'attack' || activeTab === 'defense' || activeTab === 'special'
+        ? UPGRADES.filter(u => u.category === activeTab)
+        : UPGRADES;
+    list.forEach(upg => {
       const lvl = state.upgrades[upg.id] || 0;
       const isMax = lvl >= upg.maxLevel;
       const cost = getUpgradeCost(upg);
@@ -3092,12 +3120,24 @@
     });
   }
 
-  btnToggleStats.addEventListener('click', () => {
-    const isHidden = fullStatsPanel.classList.toggle('hidden');
-    btnToggleStats.textContent = isHidden
-      ? '📋 Ver Todos os Status (Upgrades + Itens) ▾'
-      : '📋 Ocultar Status Totais ▴';
-    updateHUD();
+  function switchTab(tab) {
+    activeTab = tab;
+    tabBtns.forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    tabStatusEl.classList.toggle('hidden', tab !== 'status');
+    tabItemsEl.classList.toggle('hidden', tab !== 'items');
+    tabUpgradesEl.classList.toggle('hidden', tab === 'status' || tab === 'items');
+    if (tab === 'attack' || tab === 'defense' || tab === 'special') {
+      renderUpgrades();
+      updateUpgradeButtons();
+    } else if (tab === 'items') {
+      renderGearBar();
+    } else {
+      updateHUD();
+    }
+  }
+
+  tabBtns.forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
 
   function updateMuteBtn() {

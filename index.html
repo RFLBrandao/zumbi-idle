@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0d1117" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="sprites/survivor.png" />
-  <link rel="stylesheet" href="style.css?v=6" />
+  <link rel="stylesheet" href="style.css?v=7" />
 </head>
 <body>
   <!-- Tela Inicial -->
@@ -177,7 +177,7 @@
       </footer>
     </main>
 
-    <!-- Painel Lateral de Evolução -->
+    <!-- Painel Lateral / Inferior com 5 Abas -->
     <aside class="upgrade-panel">
       <div class="panel-header">
         <div class="panel-header-top">
@@ -199,49 +199,63 @@
         </div>
       </div>
 
-      <div class="stats-summary" id="stats-summary">
-        <div><span>Dano</span><strong id="stat-dmg">12</strong></div>
-        <div><span>Cadência</span><strong id="stat-rate">2.0/s</strong></div>
-        <div><span>Armadura</span><strong id="stat-armor">0%</strong></div>
-        <div><span>Vel.</span><strong id="stat-spd">135</strong></div>
+      <!-- Barra de 5 Abas -->
+      <nav class="panel-tabs" id="panel-tabs">
+        <button class="tab-btn active" data-tab="status">📋 Status</button>
+        <button class="tab-btn" data-tab="items">🎒 Itens</button>
+        <button class="tab-btn" data-tab="attack">🔫 Ataque</button>
+        <button class="tab-btn" data-tab="defense">🛡 Defesa</button>
+        <button class="tab-btn" data-tab="special">⚡ Especiais</button>
+      </nav>
+
+      <!-- Conteúdo das Abas -->
+      <div class="tab-content" id="tab-status">
+        <div class="stats-summary" id="stats-summary">
+          <div><span>Dano</span><strong id="stat-dmg">12</strong></div>
+          <div><span>Cadência</span><strong id="stat-rate">2.0/s</strong></div>
+          <div><span>Armadura</span><strong id="stat-armor">0%</strong></div>
+          <div><span>Vel.</span><strong id="stat-spd">135</strong></div>
+        </div>
+        <div id="full-stats-panel" class="full-stats-panel"></div>
       </div>
 
-      <button id="btn-toggle-stats" class="stats-toggle-btn">📋 Ver Todos os Status (Upgrades + Itens) ▾</button>
-      <div id="full-stats-panel" class="full-stats-panel hidden"></div>
-
-      <!-- Equipamentos Atuais (Sem Inventário) -->
-      <div class="gear-bar" id="gear-bar">
-        <div class="gear-slot" id="slot-weapon" title="Arma">
-          <span class="gear-icon">🔫</span>
-          <span class="gear-label">Vazio</span>
+      <div class="tab-content hidden" id="tab-items">
+        <div class="gear-bar" id="gear-bar">
+          <div class="gear-slot" id="slot-weapon" title="Arma">
+            <span class="gear-icon">🔫</span>
+            <span class="gear-label">Vazio</span>
+          </div>
+          <div class="gear-slot" id="slot-helmet" title="Capacete">
+            <span class="gear-icon">⛑️</span>
+            <span class="gear-label">Vazio</span>
+          </div>
+          <div class="gear-slot" id="slot-vest" title="Colete">
+            <span class="gear-icon">🦺</span>
+            <span class="gear-label">Vazio</span>
+          </div>
+          <div class="gear-slot" id="slot-boots" title="Botas">
+            <span class="gear-icon">🥾</span>
+            <span class="gear-label">Vazio</span>
+          </div>
+          <button class="gear-slot cure-slot" id="slot-cure" title="Injeção de Cura (Clique para usar)">
+            <span class="gear-icon">💉</span>
+            <span class="gear-label">0</span>
+          </button>
         </div>
-        <div class="gear-slot" id="slot-helmet" title="Capacete">
-          <span class="gear-icon">⛑️</span>
-          <span class="gear-label">Vazio</span>
-        </div>
-        <div class="gear-slot" id="slot-vest" title="Colete">
-          <span class="gear-icon">🦺</span>
-          <span class="gear-label">Vazio</span>
-        </div>
-        <div class="gear-slot" id="slot-boots" title="Botas">
-          <span class="gear-icon">🥾</span>
-          <span class="gear-label">Vazio</span>
-        </div>
-        <button class="gear-slot cure-slot" id="slot-cure" title="Injeção de Cura (Clique para usar)">
-          <span class="gear-icon">💉</span>
-          <span class="gear-label">0</span>
-        </button>
+        <div id="gear-details-list" class="gear-details-list"></div>
       </div>
 
-      <div class="upgrade-list" id="upgrade-list">
-        <!-- Cards gerados via JS -->
+      <div class="tab-content hidden" id="tab-upgrades">
+        <div class="upgrade-list" id="upgrade-list">
+          <!-- Cards filtrados por categoria (Ataque / Defesa / Especiais) -->
+        </div>
       </div>
     </aside>
   </div>
 
   <div id="gear-tooltip" class="gear-tooltip hidden"></div>
   <script type="module" src="discord-init.js"></script>
-  <script src="game.js?v=5"></script>
+  <script src="game.js?v=6"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
