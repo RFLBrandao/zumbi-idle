@@ -818,6 +818,32 @@ body {
   text-shadow: 0 1px 2px #000;
 }
 
+.grenade-btn {
+  background: var(--bg-card);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: not-allowed;
+  transition: transform 0.1s, filter 0.15s, border-color 0.15s;
+}
+
+.grenade-btn.ready {
+  background: linear-gradient(90deg, #da3633, #f0883e);
+  color: #ffffff;
+  border-color: #f0b429;
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(240, 136, 62, 0.45);
+}
+
+.grenade-btn.ready:hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+
 .ai-status {
   display: flex;
   align-items: center;

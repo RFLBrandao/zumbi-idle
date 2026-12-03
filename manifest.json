@@ -1,0 +1,17 @@
+{
+  "name": "Zumbi Idle — Sobrevivente Autônomo",
+  "short_name": "Zumbi Idle",
+  "description": "Jogo 2D Top-Down de sobrevivência contra hordas de zumbis.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "sprites/survivor.png",
+      "sizes": "96x96",
+      "type": "image/png"
+    }
+  ]
+}

@@ -4,7 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Zumbi Idle — Sobrevivente Autônomo</title>
-  <link rel="stylesheet" href="style.css?v=3" />
+  <meta name="theme-color" content="#0d1117" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="sprites/survivor.png" />
+  <link rel="stylesheet" href="style.css?v=4" />
 </head>
 <body>
   <!-- Tela Inicial -->
@@ -154,6 +157,9 @@
             <span id="inf-text" class="inf-text">0%</span>
           </div>
         </div>
+        <button id="btn-grenade" class="grenade-btn ready" title="Especial: Granada Explosiva (Tecla G — Recarga 60s)">
+          💣 Granada [G]
+        </button>
         <div class="ai-status">
           <span class="status-dot"></span>
           <span id="ai-state-text">IA Autônoma: Patrulhando</span>
@@ -225,6 +231,11 @@
 
   <div id="gear-tooltip" class="gear-tooltip hidden"></div>
   <script type="module" src="discord-init.js"></script>
-  <script src="game.js?v=2"></script>
+  <script src="game.js?v=3"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
 </body>
 </html>

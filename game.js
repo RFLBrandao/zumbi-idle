@@ -12,6 +12,7 @@
   const hpText = document.getElementById('hp-text');
   const infBarFill = document.getElementById('inf-bar-fill');
   const infText = document.getElementById('inf-text');
+  const btnGrenade = document.getElementById('btn-grenade');
   const slotCure = document.getElementById('slot-cure');
   const aiStateText = document.getElementById('ai-state-text');
   const toastBanner = document.getElementById('toast-banner');
@@ -346,6 +347,7 @@
     fireCooldown: 0,
     droneFireCooldown: 0,
     pierceCooldown: 0,
+    grenadeCooldown: 0,
     novaCooldown: 0,
     droneAngle: 0,
     hitFlash: 0,
@@ -361,6 +363,7 @@
   let particles = [];
   let floatingTexts = [];
   let shockwaves = [];
+  let grenades = []; // thrown special grenades
   let decals = []; // ground blood stains
   let ashMotes = []; // floating apocalyptic ash/embers
   let pendingGear = null;
@@ -379,6 +382,9 @@
       if ((state.cures || 0) > 0 && player.infection > 0 && slotCure) {
         slotCure.click();
       }
+    }
+    if (e.key.toLowerCase() === 'g' && gameStarted && !state.paused) {
+      useGrenadeSpecial();
     }
   });
   window.addEventListener('keyup', e => {
@@ -596,7 +602,11 @@
         el.title = 'Slot vazio';
       }
     }
-    if (slotCure) {
+    if (btnGrenade) {
+    btnGrenade.addEventListener('click', useGrenadeSpecial);
+  }
+
+  if (slotCure) {
       const c = state.cures || 0;
       slotCure.querySelector('.gear-label').textContent = `${c}`;
       slotCure.classList.toggle('has-cure', c > 0);
@@ -1695,6 +1705,42 @@
 
     if (player.hitFlash > 0) player.hitFlash -= dt;
     if (player.muzzleFlash > 0) player.muzzleFlash -= dt;
+    if (player.grenadeCooldown > 0) player.grenadeCooldown = Math.max(0, player.grenadeCooldown - dt);
+  }
+
+  function useGrenadeSpecial() {
+    if (!gameStarted || state.paused || player.grenadeCooldown > 0) return;
+    player.grenadeCooldown = 60; // 1 minute cooldown
+
+    // Target densest / nearest zombie, or throw forward
+    let tx = player.x + Math.cos(player.angle) * 200;
+    let ty = player.y + Math.sin(player.angle) * 200;
+    if (zombies.length > 0) {
+      let bestZ = zombies[0];
+      let bestDist = Infinity;
+      for (const z of zombies) {
+        const d = Math.hypot(z.x - player.x, z.y - player.y);
+        if (d < bestDist) {
+          bestDist = d;
+          bestZ = z;
+        }
+      }
+      tx = bestZ.x;
+      ty = bestZ.y;
+    }
+    tx = Math.min(Math.max(tx, 60), width - 60);
+    ty = Math.min(Math.max(ty, 60), height - 60);
+
+    grenades.push({
+      startX: player.x,
+      startY: player.y,
+      targetX: tx,
+      targetY: ty,
+      t: 0,
+      duration: 0.45,
+    });
+    addFloatingText(player.x, player.y - 26, '💣 GRANADA!', '#f0b429', 14);
+    updateHUD();
   }
 
   function fireWeapon(stats) {
@@ -2033,6 +2079,54 @@
       p.vy *= 0.92;
       p.life -= dt;
       if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    // Update Thrown Grenades
+    for (let i = grenades.length - 1; i >= 0; i--) {
+      const gr = grenades[i];
+      gr.t += dt / gr.duration;
+      if (gr.t >= 1) {
+        grenades.splice(i, 1);
+        const blastR = 185;
+        const dmg = Math.round(stats.damage * 8);
+        shockwaves.push({
+          x: gr.targetX,
+          y: gr.targetY,
+          radius: 14,
+          maxRadius: blastR,
+          life: 0.42,
+          maxLife: 0.42,
+          color: '#f0883e',
+        });
+        spawnBurst(gr.targetX, gr.targetY, '#f0883e', 30);
+        spawnBurst(gr.targetX, gr.targetY, '#ffdf6b', 16);
+        if (decals.length > 65) decals.shift();
+        decals.push({
+          x: gr.targetX,
+          y: gr.targetY,
+          radius: 34,
+          color: 'rgba(15, 15, 15, 0.55)',
+          life: 20,
+          maxLife: 20,
+        });
+        playSfx('explosion');
+        screenShake = Math.max(screenShake, 12);
+
+        for (let j = zombies.length - 1; j >= 0; j--) {
+          const z = zombies[j];
+          if (!z) continue;
+          const dist = Math.hypot(z.x - gr.targetX, z.y - gr.targetY) || 1;
+          if (dist <= blastR + z.radius) {
+            z.hp -= dmg;
+            z.hitFlash = 0.2;
+            const push = z.type === 'boss' ? 24 : 85;
+            z.x += ((z.x - gr.targetX) / dist) * push;
+            z.y += ((z.y - gr.targetY) / dist) * push;
+            addFloatingText(z.x, z.y - z.radius, `${dmg}!`, '#f0b429', 16);
+            if (z.hp <= 0) killZombie(z, j);
+          }
+        }
+      }
     }
 
     // Update Shockwaves
@@ -2772,6 +2866,32 @@
     // 9. Player (Detailed Autonomous Survivor Sprite)
     drawSurvivorSprite(player, stats);
 
+    // 9b. Thrown Grenades (in-flight arc)
+    for (const gr of grenades) {
+      const gx = gr.startX + (gr.targetX - gr.startX) * gr.t;
+      const gy = gr.startY + (gr.targetY - gr.startY) * gr.t;
+      const arcZ = Math.sin(gr.t * Math.PI) * 48;
+      // Target danger ring
+      ctx.beginPath();
+      ctx.arc(gr.targetX, gr.targetY, 185 * gr.t, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(240, 136, 62, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // Grenade shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(gx, gy + 4, 6, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Grenade body
+      ctx.fillStyle = '#3fb950';
+      ctx.strokeStyle = '#0d1117';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(gx, gy - arcZ, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
     // 10. Floating Apocalyptic Ash & Embers
     for (const m of ashMotes) {
       ctx.fillStyle = m.ember
@@ -2817,6 +2937,14 @@
     const infPct = Math.max(0, Math.min(100, player.infection));
     infBarFill.style.width = `${infPct}%`;
     infText.textContent = `${Math.floor(infPct)}%`;
+
+    if (btnGrenade) {
+      const cd = Math.ceil(player.grenadeCooldown);
+      const isReady = cd <= 0;
+      btnGrenade.disabled = !isReady;
+      btnGrenade.classList.toggle('ready', isReady);
+      btnGrenade.textContent = isReady ? '💣 Granada [G]' : `💣 ${cd}s`;
+    }
 
     statDmg.textContent = stats.damage;
     statRate.textContent = `${stats.fireRate}/s`;
@@ -2867,6 +2995,10 @@
   diffButtons.forEach(btn => {
     btn.addEventListener('click', () => setDifficulty(btn.dataset.diff));
   });
+
+  if (btnGrenade) {
+    btnGrenade.addEventListener('click', useGrenadeSpecial);
+  }
 
   if (slotCure) {
     slotCure.addEventListener('click', () => {
