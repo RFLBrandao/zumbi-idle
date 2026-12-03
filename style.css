@@ -976,19 +976,19 @@ body {
 }
 
 .gear-details-list {
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  padding: 8px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
 }
 
 .gear-detail-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 8px 10px;
-  font-size: 12px;
-  line-height: 1.45;
+  padding: 7px 8px;
+  font-size: 11px;
+  line-height: 1.38;
 }
 
 .panel-header h1 {
