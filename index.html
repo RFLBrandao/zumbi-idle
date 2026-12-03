@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zumbi Idle — Sobrevivente Autônomo</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Tela Inicial -->
+  <div id="start-screen" class="start-screen">
+    <div class="start-card">
+      <div id="start-badge" class="start-badge">APOCALIPSE 2D IDLE</div>
+      <h1 id="start-title">ZUMBI IDLE</h1>
+      <p id="start-subtitle" class="start-subtitle">Seu sobrevivente luta sozinho nas ruas destruídas. Escolha suas opções e evolua-o para sobreviver às hordas.</p>
+
+      <div class="start-section-label">DIFICULDADE</div>
+      <div class="diff-selector">
+        <button class="diff-btn" data-diff="normal">
+          <strong>Normal</strong>
+          <span>Ritmo equilibrado</span>
+        </button>
+        <button class="diff-btn active" data-diff="hard">
+          <strong>Difícil</strong>
+          <span>Hordas agressivas</span>
+        </button>
+        <button class="diff-btn" data-diff="nightmare">
+          <strong>Pesadelo</strong>
+          <span>Sobrevivência extrema</span>
+        </button>
+      </div>
+
+      <div class="start-options-grid">
+        <div class="start-opt">
+          <label for="start-mode-select">CONTROLE</label>
+          <select id="start-mode-select" class="start-select">
+            <option value="auto">🤖 Autônomo (IA)</option>
+            <option value="manual">🎮 Manual (WASD)</option>
+          </select>
+        </div>
+        <div class="start-opt">
+          <label for="start-recycle-select">AUTO-RECICLAR LOOT</label>
+          <select id="start-recycle-select" class="start-select">
+            <option value="0">Desligado</option>
+            <option value="1">Reciclar Normais</option>
+            <option value="2">Até Verdes</option>
+            <option value="3">Até Azuis</option>
+          </select>
+        </div>
+        <div class="start-opt full-width">
+          <label for="start-autocure-select">AUTO-USAR 💉 CURA</label>
+          <select id="start-autocure-select" class="start-select">
+            <option value="0">Desligado (Manual)</option>
+            <option value="80" selected>Automático em 80% ☣</option>
+            <option value="60">Automático em 60% ☣</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="start-gear-summary" class="start-gear-summary hidden"></div>
+      <div id="start-death-summary" class="start-death-summary hidden"></div>
+
+      <button id="btn-start-game" class="start-play-btn">▶ INICIAR SOBREVIVÊNCIA</button>
+      <button id="btn-reset" class="start-reset-btn">↺ Reiniciar Todo o Progresso</button>
+    </div>
+  </div>
+
+  <div class="app-container">
+    <!-- Área Principal do Jogo -->
+    <main class="arena-section">
+      <header class="top-hud">
+        <div class="hud-group">
+          <div class="hud-pill wave-pill">
+            <span class="label">ONDA</span>
+            <strong id="hud-wave">1</strong>
+          </div>
+          <div class="hud-pill">
+            <span class="label">ABATES</span>
+            <strong id="hud-kills">0</strong>
+          </div>
+          <div class="hud-pill gold-pill">
+            <span class="label">SUCATA</span>
+            <strong id="hud-gold">0</strong>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div class="level-badge">NV <span id="hud-level">1</span></div>
+          <div class="xp-bar-wrap" title="Experiência">
+            <div id="xp-bar-fill" class="xp-bar-fill"></div>
+          </div>
+        </div>
+
+        <div class="hud-controls">
+          <button id="btn-mode" class="ctrl-btn" title="Alternar entre Autônomo e Manual (WASD)">🤖 Auto</button>
+          <button id="btn-mute" class="ctrl-btn" title="Som Ligado / Mudo">🔊</button>
+          <button id="btn-speed" class="ctrl-btn" title="Velocidade do jogo">1x</button>
+          <button id="btn-pause" class="ctrl-btn" title="Pausar / Continuar">⏸</button>
+        </div>
+      </header>
+
+      <!-- Barra de Boss (aparece apenas em ondas de chefe) -->
+      <div id="boss-bar-container" class="boss-bar-container hidden">
+        <div class="boss-bar-label">
+          <span>⚠ CHEFE DA ONDA</span>
+          <span id="boss-hp-text">0 / 0</span>
+        </div>
+        <div class="boss-bar-track">
+          <div id="boss-bar-fill" class="boss-bar-fill"></div>
+        </div>
+      </div>
+
+      <!-- Canvas 2D -->
+      <div class="canvas-wrapper">
+        <canvas id="game-canvas"></canvas>
+        <div id="toast-banner" class="toast-banner hidden"></div>
+
+        <!-- Card de Drop de Proteção (Sem Inventário) -->
+        <div id="loot-modal" class="loot-modal hidden">
+          <div class="loot-header">
+            <span id="loot-rarity-badge" class="loot-rarity">RARO</span>
+            <strong id="loot-new-name">Colete Tático</strong>
+          </div>
+          <div class="loot-compare">
+            <div class="loot-col">
+              <span class="loot-col-title">NOVO ITEM</span>
+              <div id="loot-new-stats" class="loot-stats"></div>
+            </div>
+            <div class="loot-col current">
+              <span class="loot-col-title">EQUIPADO ATUAL</span>
+              <div id="loot-cur-stats" class="loot-stats"></div>
+            </div>
+          </div>
+          <div class="loot-actions">
+            <button id="btn-loot-equip" class="loot-btn equip">Equipar (Jogar antigo fora)</button>
+            <button id="btn-loot-discard" class="loot-btn discard">Descartar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra inferior de status do sobrevivente -->
+      <footer class="bottom-hud">
+        <div class="hp-section">
+          <span class="hp-label">HP</span>
+          <div class="hp-bar-track">
+            <div id="hp-bar-fill" class="hp-bar-fill"></div>
+            <span id="hp-text" class="hp-text">100 / 100</span>
+          </div>
+        </div>
+        <div class="inf-section" title="Infecção Zumbi — em 100% você morre!">
+          <span class="inf-label">☣</span>
+          <div class="inf-bar-track">
+            <div id="inf-bar-fill" class="inf-bar-fill"></div>
+            <span id="inf-text" class="inf-text">0%</span>
+          </div>
+        </div>
+        <div class="ai-status">
+          <span class="status-dot"></span>
+          <span id="ai-state-text">IA Autônoma: Patrulhando</span>
+        </div>
+      </footer>
+    </main>
+
+    <!-- Painel Lateral de Evolução -->
+    <aside class="upgrade-panel">
+      <div class="panel-header">
+        <div class="panel-header-top">
+          <h1>EVOLUÇÃO</h1>
+          <div class="buy-mult-group">
+            <button class="buy-mult-btn active" data-mult="1">x1</button>
+            <button class="buy-mult-btn" data-mult="5">x5</button>
+            <button class="buy-mult-btn" data-mult="max">Máx</button>
+          </div>
+        </div>
+        <div class="auto-upg-row">
+          <span class="panel-sub">Auto-Upgrade:</span>
+          <select id="auto-upgrade-select" class="auto-upg-select">
+            <option value="off">Desligado</option>
+            <option value="balanced">Balanceado</option>
+            <option value="damage">Foco Dano</option>
+            <option value="defense">Foco Defesa</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="stats-summary" id="stats-summary">
+        <div><span>Dano</span><strong id="stat-dmg">12</strong></div>
+        <div><span>Cadência</span><strong id="stat-rate">2.0/s</strong></div>
+        <div><span>Armadura</span><strong id="stat-armor">0%</strong></div>
+        <div><span>Vel.</span><strong id="stat-spd">135</strong></div>
+      </div>
+
+      <button id="btn-toggle-stats" class="stats-toggle-btn">📋 Ver Todos os Status (Upgrades + Itens) ▾</button>
+      <div id="full-stats-panel" class="full-stats-panel hidden"></div>
+
+      <!-- Equipamentos Atuais (Sem Inventário) -->
+      <div class="gear-bar" id="gear-bar">
+        <div class="gear-slot" id="slot-weapon" title="Arma">
+          <span class="gear-icon">🔫</span>
+          <span class="gear-label">Vazio</span>
+        </div>
+        <div class="gear-slot" id="slot-helmet" title="Capacete">
+          <span class="gear-icon">⛑️</span>
+          <span class="gear-label">Vazio</span>
+        </div>
+        <div class="gear-slot" id="slot-vest" title="Colete">
+          <span class="gear-icon">🦺</span>
+          <span class="gear-label">Vazio</span>
+        </div>
+        <div class="gear-slot" id="slot-boots" title="Botas">
+          <span class="gear-icon">🥾</span>
+          <span class="gear-label">Vazio</span>
+        </div>
+        <button class="gear-slot cure-slot" id="slot-cure" title="Injeção de Cura (Clique para usar)">
+          <span class="gear-icon">💉</span>
+          <span class="gear-label">0</span>
+        </button>
+      </div>
+
+      <div class="upgrade-list" id="upgrade-list">
+        <!-- Cards gerados via JS -->
+      </div>
+    </aside>
+  </div>
+
+  <div id="gear-tooltip" class="gear-tooltip hidden"></div>
+  <script type="module" src="discord-init.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
