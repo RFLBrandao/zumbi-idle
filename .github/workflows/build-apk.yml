@@ -29,7 +29,7 @@ jobs:
       - name: Prepare web assets in www/
         run: |
           mkdir -p www
-          cp index.html style.css game.js discord-init.js www/
+          cp index.html style.css game.js discord-init.js icon.png manifest.json sw.js www/
           cp -r sprites www/
 
       - name: Install Capacitor & Generate Android Project
@@ -38,8 +38,9 @@ jobs:
           npx cap add android
           npx cap sync android
           sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
+          python3 -m pip install --quiet pillow
           python3 -c "
-          import glob, os
+          import os
           from PIL import Image
           icon = Image.open('icon.png').convert('RGBA')
           sizes = {'mipmap-mdpi': 48, 'mipmap-hdpi': 72, 'mipmap-xhdpi': 96, 'mipmap-xxhdpi': 144, 'mipmap-xxxhdpi': 192}
