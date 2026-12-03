@@ -38,6 +38,19 @@ jobs:
           npx cap add android
           npx cap sync android
           sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
+          python3 -c "
+          import glob, os
+          from PIL import Image
+          icon = Image.open('icon.png').convert('RGBA')
+          sizes = {'mipmap-mdpi': 48, 'mipmap-hdpi': 72, 'mipmap-xhdpi': 96, 'mipmap-xxhdpi': 144, 'mipmap-xxxhdpi': 192}
+          for folder, sz in sizes.items():
+              base = f'android/app/src/main/res/{folder}'
+              if not os.path.isdir(base): continue
+              resized = icon.resize((sz, sz), Image.LANCZOS)
+              for fname in ['ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png']:
+                  p = os.path.join(base, fname)
+                  if os.path.exists(p): resized.save(p)
+          "
 
       - name: Build Debug APK
         working-directory: android
