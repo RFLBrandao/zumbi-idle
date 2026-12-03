@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0d1117" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="sprites/survivor.png" />
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
   <!-- Tela Inicial -->
@@ -117,6 +117,16 @@
       <div class="canvas-wrapper">
         <canvas id="game-canvas"></canvas>
         <div id="toast-banner" class="toast-banner hidden"></div>
+
+        <!-- Overlay de Game Over -->
+        <div id="gameover-overlay" class="gameover-overlay hidden">
+          <div class="gameover-card">
+            <h2 class="gameover-title">GAME OVER</h2>
+            <p id="gameover-reason" class="gameover-reason">Abatido na Onda 1</p>
+            <p class="gameover-sub">Seus equipamentos e injeções de cura foram mantidos!</p>
+            <button id="btn-gameover-home" class="start-play-btn">↩ VOLTAR PARA O INÍCIO</button>
+          </div>
+        </div>
 
         <!-- Card de Drop de Proteção (Sem Inventário) -->
         <div id="loot-modal" class="loot-modal hidden">
@@ -231,7 +241,7 @@
 
   <div id="gear-tooltip" class="gear-tooltip hidden"></div>
   <script type="module" src="discord-init.js"></script>
-  <script src="game.js?v=4"></script>
+  <script src="game.js?v=5"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       navigator.serviceWorker.register('./sw.js').catch(() => {});

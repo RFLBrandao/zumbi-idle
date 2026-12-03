@@ -16,6 +16,9 @@
   const slotCure = document.getElementById('slot-cure');
   const aiStateText = document.getElementById('ai-state-text');
   const toastBanner = document.getElementById('toast-banner');
+  const gameoverOverlay = document.getElementById('gameover-overlay');
+  const gameoverReason = document.getElementById('gameover-reason');
+  const btnGameoverHome = document.getElementById('btn-gameover-home');
   const bossBarContainer = document.getElementById('boss-bar-container');
   const bossBarFill = document.getElementById('boss-bar-fill');
   const bossHpText = document.getElementById('boss-hp-text');
@@ -368,6 +371,9 @@
   let ashMotes = []; // floating apocalyptic ash/embers
   let pendingGear = null;
   let gameStarted = false;
+  let isDying = false;
+  let deathTimer = 0;
+  let pendingDeathReason = '';
   let buyMult = 1; // 1, 5, or 'max'
   const keys = {};
 
@@ -1288,12 +1294,54 @@
   }
 
   function triggerPlayerDeath(reasonText, cause = 'combat') {
-    const keptEquipment = state.equipment || { weapon: null, helmet: null, vest: null, boots: null };
-    const keptCures = state.cures || 0;
+    if (isDying) return;
+    isDying = true;
+    deathTimer = 1.15;
+    pendingDeathReason = reasonText;
+
+    // Record death stats immediately & save
     const ds = state.deathStats || { total: 0, combat: 0, infection: 0, bomber: 0, acid: 0, boss: 0, bestWave: 1 };
     ds.total += 1;
     ds[cause] = (ds[cause] || 0) + 1;
     ds.bestWave = Math.max(ds.bestWave || 1, state.wave);
+    state.deathStats = ds;
+    saveState();
+
+    closeLootModal();
+    playSfx('explosion');
+    screenShake = 14;
+
+    // Disintegration pixel/ash/ember burst!
+    const colors = ['#58a6ff', '#3d4c3d', '#d8b493', '#f85149', '#f0b429', '#e6edf3'];
+    for (let i = 0; i < 48; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 25 + Math.random() * 140;
+      particles.push({
+        x: player.x + (Math.random() - 0.5) * 18,
+        y: player.y + (Math.random() - 0.5) * 18,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 35,
+        radius: 2 + Math.random() * 3.5,
+        color: colors[i % colors.length],
+        life: 0.7 + Math.random() * 0.6,
+        maxLife: 1.3,
+      });
+    }
+    shockwaves.push({
+      x: player.x,
+      y: player.y,
+      radius: 10,
+      maxRadius: 95,
+      life: 0.5,
+      maxLife: 0.5,
+      color: '#f85149',
+    });
+  }
+
+  function finishDeathToStartScreen() {
+    const keptEquipment = state.equipment || { weapon: null, helmet: null, vest: null, boots: null };
+    const keptCures = state.cures || 0;
+    const ds = state.deathStats || { total: 0, combat: 0, infection: 0, bomber: 0, acid: 0, boss: 0, bestWave: 1 };
 
     const keptDiff = state.difficulty;
     const keptMode = state.controlMode;
@@ -1319,10 +1367,12 @@
     bullets = [];
     enemyBullets = [];
     drops = [];
+    grenades = [];
     bossSpawnedInWave = false;
-    closeLootModal();
+    isDying = false;
     player.hp = getStats().maxHp;
     player.infection = 0;
+    player.grenadeCooldown = 0;
     player.x = width / 2;
     player.y = height / 2;
     renderUpgrades();
@@ -1332,8 +1382,9 @@
 
     // Return to Start Screen
     gameStarted = false;
-    startBadge.textContent = reasonText;
-    startTitle.textContent = 'FIM DA TENTATIVA';
+    gameoverOverlay.classList.add('hidden');
+    startBadge.textContent = pendingDeathReason || '💀 ABATIDO';
+    startTitle.textContent = 'ZUMBI IDLE';
     startSubtitle.textContent = 'Seu progresso de onda e upgrades foi zerado, mas seus equipamentos conquistados foram mantidos!';
     btnStartGame.textContent = '▶ TENTAR NOVAMENTE (ONDA 1)';
     updateStartGearSummary();
@@ -2879,8 +2930,10 @@
       }
     }
 
-    // 9. Player (Detailed Autonomous Survivor Sprite)
-    drawSurvivorSprite(player, stats);
+    // 9. Player (Detailed Autonomous Survivor Sprite — hidden when disintegrated)
+    if (!isDying) {
+      drawSurvivorSprite(player, stats);
+    }
 
     // 9b. Thrown Grenades (in-flight arc)
     for (const gr of grenades) {
@@ -3098,6 +3151,10 @@
     }
   }
 
+  btnGameoverHome.addEventListener('click', () => {
+    finishDeathToStartScreen();
+  });
+
   btnStartGame.addEventListener('click', () => {
     gameStarted = true;
     startScreen.classList.add('hidden');
@@ -3254,8 +3311,36 @@
     lastTime = now;
 
     if (gameStarted && !state.paused) {
-      const dt = rawDt * state.speedMult;
-      update(dt);
+      if (isDying) {
+        // Animate disintegration particles & shockwaves in slow motion, then show Game Over
+        const dt = rawDt * 0.65;
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.94;
+          p.vy *= 0.94;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const s = shockwaves[i];
+          s.life -= dt;
+          s.radius = 15 + (s.maxRadius - 15) * (1 - s.life / s.maxLife);
+          if (s.life <= 0) shockwaves.splice(i, 1);
+        }
+        if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 20);
+        if (deathTimer > 0) {
+          deathTimer -= rawDt;
+          if (deathTimer <= 0) {
+            gameoverReason.textContent = pendingDeathReason || `Abatido na Onda ${state.wave}`;
+            gameoverOverlay.classList.remove('hidden');
+          }
+        }
+      } else {
+        const dt = rawDt * state.speedMult;
+        update(dt);
+      }
     }
 
     draw();
