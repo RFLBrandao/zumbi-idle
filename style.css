@@ -1223,32 +1223,30 @@ body {
 
 @media (max-width: 960px) {
   html, body {
-    height: auto;
-    min-height: 100dvh;
-    overflow-x: hidden;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
+    height: 100dvh;
+    overflow: hidden;
   }
   .app-container {
-    flex-direction: column;
-    height: auto;
-    min-height: 100dvh;
+    flex-direction: row;
+    height: 100dvh;
+    width: 100vw;
   }
   .arena-section {
-    flex: none;
-    height: 54dvh;
-    min-height: 300px;
+    flex: 1;
+    height: 100dvh;
+    width: 100%;
   }
   .upgrade-panel {
-    width: 100%;
-    height: auto;
-    overflow: visible;
-    border-left: none;
-    border-top: 1px solid var(--border);
-  }
-  .upgrade-list {
-    overflow: visible;
-    padding-bottom: 32px;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(360px, 86vw);
+    height: 100dvh;
+    z-index: 60;
+    box-shadow: -8px 0 30px rgba(0, 0, 0, 0.75);
+    border-left: 1px solid var(--border);
+    border-top: none;
   }
   .start-card {
     max-height: 92dvh;
