@@ -1,0 +1,11 @@
+{
+  "name": "zumbi-idle",
+  "version": "1.0.0",
+  "description": "Zumbi Idle — Sobrevivente Autônomo 2D",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  }
+}
