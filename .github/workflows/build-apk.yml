@@ -37,6 +37,7 @@ jobs:
           npm install
           npx cap add android
           npx cap sync android
+          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
 
       - name: Build Debug APK
         working-directory: android

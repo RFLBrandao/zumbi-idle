@@ -55,6 +55,10 @@
   const btnMute = document.getElementById('btn-mute');
   const btnSpeed = document.getElementById('btn-speed');
   const btnPause = document.getElementById('btn-pause');
+  const btnTogglePanel = document.getElementById('btn-toggle-panel');
+  const upgradePanelEl = document.querySelector('.upgrade-panel');
+  const virtualJoystick = document.getElementById('virtual-joystick');
+  const joystickKnob = document.getElementById('joystick-knob');
   const btnReset = document.getElementById('btn-reset');
   const startScreen = document.getElementById('start-screen');
   const startBadge = document.getElementById('start-badge');
@@ -416,6 +420,80 @@
     for (const k in keys) keys[k] = false;
     touchTarget = null;
   });
+
+  // Virtual Joystick (touch + pointer drag for mobile/APK manual mode)
+  const joyVec = { x: 0, y: 0 };
+  let joyActive = false;
+  let joyTouchId = null;
+  const JOY_MAX_R = 36;
+
+  function updateJoystickFromPoint(clientX, clientY) {
+    if (!virtualJoystick || !joystickKnob) return;
+    const rect = virtualJoystick.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > JOY_MAX_R) {
+      dx = (dx / dist) * JOY_MAX_R;
+      dy = (dy / dist) * JOY_MAX_R;
+    }
+    joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    joyVec.x = dx / JOY_MAX_R;
+    joyVec.y = dy / JOY_MAX_R;
+  }
+
+  function resetJoystick() {
+    joyActive = false;
+    joyTouchId = null;
+    joyVec.x = 0;
+    joyVec.y = 0;
+    if (joystickKnob) joystickKnob.style.transform = 'translate(0px, 0px)';
+  }
+
+  if (virtualJoystick) {
+    virtualJoystick.addEventListener('touchstart', e => {
+      e.preventDefault();
+      const t = e.changedTouches[0];
+      if (!t) return;
+      joyActive = true;
+      joyTouchId = t.identifier;
+      updateJoystickFromPoint(t.clientX, t.clientY);
+    }, { passive: false });
+
+    virtualJoystick.addEventListener('touchmove', e => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyTouchId) {
+          updateJoystickFromPoint(t.clientX, t.clientY);
+          break;
+        }
+      }
+    }, { passive: false });
+
+    virtualJoystick.addEventListener('touchend', e => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyTouchId) {
+          resetJoystick();
+          break;
+        }
+      }
+    });
+    virtualJoystick.addEventListener('touchcancel', resetJoystick);
+
+    // Also allow mouse drag on joystick for desktop testing
+    virtualJoystick.addEventListener('mousedown', e => {
+      joyActive = true;
+      updateJoystickFromPoint(e.clientX, e.clientY);
+    });
+    window.addEventListener('mousemove', e => {
+      if (joyActive && joyTouchId === null) updateJoystickFromPoint(e.clientX, e.clientY);
+    });
+    window.addEventListener('mouseup', () => {
+      if (joyActive && joyTouchId === null) resetJoystick();
+    });
+  }
 
   // Touch / Pointer movement on canvas for mobile manual mode
   let touchTarget = null;
@@ -1655,7 +1733,10 @@
       if (keys['s'] || keys['arrowdown']) moveY += 1;
       if (keys['a'] || keys['arrowleft']) moveX -= 1;
       if (keys['d'] || keys['arrowright']) moveX += 1;
-      if (moveX === 0 && moveY === 0 && touchTarget) {
+      if (moveX === 0 && moveY === 0 && (Math.abs(joyVec.x) > 0.08 || Math.abs(joyVec.y) > 0.08)) {
+        moveX = joyVec.x;
+        moveY = joyVec.y;
+      } else if (moveX === 0 && moveY === 0 && touchTarget) {
         const tdx = touchTarget.x - player.x;
         const tdy = touchTarget.y - player.y;
         const tdist = Math.hypot(tdx, tdy);
@@ -1664,7 +1745,7 @@
           moveY = tdy / tdist;
         }
       }
-      aiStateText.textContent = 'Modo Manual (WASD / Toque) — Tiro Autônomo';
+      aiStateText.textContent = 'Modo Manual (Joystick / WASD)';
     } else if (dangerCount > 0) {
       moveX = repelX * 2.2 + wallX * 1.8 + centerPullX * 0.35 + lootX * 0.25;
       moveY = repelY * 2.2 + wallY * 1.8 + centerPullY * 0.35 + lootY * 0.25;
@@ -3198,6 +3279,10 @@
   btnStartGame.addEventListener('click', () => {
     gameStarted = true;
     startScreen.classList.add('hidden');
+    // On mobile/touch or compact landscape screens, start with the Menu panel collapsed for full-screen gameplay!
+    if (window.innerWidth <= 1024 || 'ontouchstart' in window) {
+      setPanelOpen(false);
+    }
     showToast(`⚔ Sobrevivência iniciada (${getDiff().label})!`);
   });
 
@@ -3287,8 +3372,26 @@
 
   function updateModeBtn() {
     const isManual = state.controlMode === 'manual';
-    btnMode.textContent = isManual ? '🎮 WASD' : '🤖 Auto';
+    btnMode.textContent = isManual ? '🎮 Manual' : '🤖 Auto';
     btnMode.classList.toggle('active', isManual);
+    if (virtualJoystick) {
+      virtualJoystick.classList.toggle('hidden', !isManual);
+    }
+    if (!isManual) resetJoystick();
+  }
+
+  function setPanelOpen(open) {
+    if (!upgradePanelEl || !btnTogglePanel) return;
+    upgradePanelEl.classList.toggle('collapsed', !open);
+    btnTogglePanel.classList.toggle('active', open);
+    btnTogglePanel.textContent = open ? '✕ Fechar' : '📋 Menu';
+  }
+
+  if (btnTogglePanel) {
+    btnTogglePanel.addEventListener('click', () => {
+      const isCurrentlyOpen = !upgradePanelEl.classList.contains('collapsed');
+      setPanelOpen(!isCurrentlyOpen);
+    });
   }
 
   btnMode.addEventListener('click', () => {

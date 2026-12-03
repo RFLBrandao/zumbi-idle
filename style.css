@@ -928,6 +928,44 @@ body {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  transition: width 0.2s ease, opacity 0.2s ease;
+}
+
+.upgrade-panel.collapsed {
+  display: none;
+}
+
+/* --- Virtual Joystick (Mobile / Manual Mode) --- */
+.virtual-joystick {
+  position: absolute;
+  left: 22px;
+  bottom: 22px;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: rgba(22, 27, 34, 0.52);
+  border: 2px solid rgba(88, 166, 255, 0.55);
+  z-index: 30;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+}
+
+.virtual-joystick.hidden {
+  display: none;
+}
+
+.joystick-knob {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #79c0ff, #1f6feb);
+  border: 2px solid #e6edf3;
+  pointer-events: none;
+  transform: translate(0px, 0px);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
 }
 
 .panel-header {
