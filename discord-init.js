@@ -1,24 +1,22 @@
-// Zero-dependency Discord Activity handshake (works inside Discord's strict CSP sandbox!)
-(() => {
+// Official Discord Embedded App SDK (self-hosted locally to comply with Discord CSP)
+import { DiscordSDK } from './discord-sdk.js';
+
+(async () => {
   const DISCORD_CLIENT_ID = '1578092829949825239';
   const params = new URLSearchParams(window.location.search);
-  const frameId = params.get('frame_id');
-  const instanceId = params.get('instance_id');
 
-  if (!frameId || !instanceId) return;
+  if (!params.has('frame_id') || !params.has('instance_id')) {
+    return;
+  }
 
-  // Send Discord Embedded App SDK HANDSHAKE (opcode 0) directly to parent window
-  // No external CDN imports needed, so Discord's CSP will never block it!
   try {
-    const handshakePayload = {
-      v: 1,
-      encoding: 'json',
-      client_id: DISCORD_CLIENT_ID,
-      frame_id: frameId,
-    };
-    window.parent.postMessage([0, handshakePayload], '*');
-    console.log('[Discord Activity] Handshake sent!', { frameId, instanceId });
+    const discordSdk = new DiscordSDK(DISCORD_CLIENT_ID);
+    await discordSdk.ready();
+    console.log('[Discord Activity] Official SDK ready!', {
+      channelId: discordSdk.channelId,
+      guildId: discordSdk.guildId,
+    });
   } catch (err) {
-    console.warn('[Discord Activity] Handshake error:', err);
+    console.error('[Discord Activity] SDK init failed:', err);
   }
 })();
