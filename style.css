@@ -475,6 +475,131 @@ body {
   color: var(--accent-red);
 }
 
+/* --- Player Profile & Ranking --- */
+.player-profile-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.player-name-input {
+  flex: 1;
+  background: #0d1117;
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  outline: none;
+}
+
+.player-name-input:focus {
+  border-color: var(--accent-gold);
+}
+
+.ranking-open-btn {
+  background: rgba(240, 180, 41, 0.14);
+  color: var(--accent-gold);
+  border: 1px solid rgba(240, 180, 41, 0.55);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ranking-open-btn:hover {
+  background: rgba(240, 180, 41, 0.25);
+}
+
+.ranking-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  background: rgba(8, 10, 14, 0.85);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.ranking-modal.hidden {
+  display: none;
+}
+
+.ranking-card {
+  width: min(420px, 100%);
+  background: var(--bg-panel);
+  border: 1px solid var(--accent-gold);
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.75);
+}
+
+.ranking-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.ranking-header h2 {
+  font-size: 16px;
+  color: var(--accent-gold);
+  letter-spacing: 0.8px;
+}
+
+.ranking-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 52vh;
+  overflow-y: auto;
+  margin-bottom: 10px;
+}
+
+.ranking-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+.ranking-row.me {
+  border-color: var(--accent-blue);
+  background: rgba(88, 166, 255, 0.1);
+}
+
+.ranking-pos {
+  font-weight: 900;
+  width: 28px;
+}
+
+.ranking-name {
+  flex: 1;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.ranking-score {
+  color: var(--accent-gold);
+  font-weight: 800;
+  text-align: right;
+}
+
+.ranking-note {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
 /* Boss Bar */
 .boss-bar-container {
   position: absolute;

@@ -72,11 +72,80 @@
   const autoUpgradeSelect = document.getElementById('auto-upgrade-select');
   const startGearSummary = document.getElementById('start-gear-summary');
   const startDeathSummary = document.getElementById('start-death-summary');
+  const playerNameInput = document.getElementById('player-name-input');
+  const btnOpenRanking = document.getElementById('btn-open-ranking');
+  const rankingModal = document.getElementById('ranking-modal');
+  const rankingListEl = document.getElementById('ranking-list');
+  const btnCloseRanking = document.getElementById('btn-close-ranking');
   const btnStartGame = document.getElementById('btn-start-game');
   const diffButtons = document.querySelectorAll('.diff-btn');
   const buyMultBtns = document.querySelectorAll('.buy-mult-btn');
 
   const SAVE_KEY = 'zumbi_idle_save_v1';
+  const LAST_PLAYER_KEY = 'zumbi_idle_last_player';
+  const RANKING_KEY = 'zumbi_idle_ranking_v1';
+
+  let currentPlayerName = (localStorage.getItem(LAST_PLAYER_KEY) || 'Sobrevivente').trim() || 'Sobrevivente';
+  let isTestWaveMode = false;
+
+  function normalizePlayerKey(name) {
+    const clean = (name || 'Sobrevivente').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+    return `zumbi_idle_player_${clean || 'sobrevivente'}`;
+  }
+
+  function updateRankingRecord() {
+    if (isTestWaveMode) return;
+    try {
+      const raw = localStorage.getItem(RANKING_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      const bestWave = Math.max(state.wave || 1, (state.deathStats && state.deathStats.bestWave) || 1);
+      const key = currentPlayerName.toLowerCase();
+      const existing = list.find(e => e.name.toLowerCase() === key);
+      if (existing) {
+        existing.name = currentPlayerName;
+        existing.bestWave = Math.max(existing.bestWave || 1, bestWave);
+        existing.kills = Math.max(existing.kills || 0, state.kills || 0);
+        existing.difficulty = getDiff().label;
+      } else {
+        list.push({
+          name: currentPlayerName,
+          bestWave,
+          kills: state.kills || 0,
+          difficulty: getDiff().label,
+        });
+      }
+      list.sort((a, b) => (b.bestWave - a.bestWave) || (b.kills - a.kills));
+      localStorage.setItem(RANKING_KEY, JSON.stringify(list.slice(0, 20)));
+    } catch (_) {}
+  }
+
+  function renderRanking() {
+    if (!rankingListEl) return;
+    let list = [];
+    try {
+      const raw = localStorage.getItem(RANKING_KEY);
+      list = raw ? JSON.parse(raw) : [];
+    } catch (_) {}
+    if (list.length === 0) {
+      rankingListEl.innerHTML = '<div class="ranking-row"><span>Nenhum registro ainda. Jogue para entrar no ranking!</span></div>';
+      return;
+    }
+    const medals = ['🥇', '🥈', '🥉'];
+    rankingListEl.innerHTML = list
+      .slice(0, 10)
+      .map((entry, idx) => {
+        const isMe = entry.name.toLowerCase() === currentPlayerName.toLowerCase();
+        const pos = medals[idx] || `#${idx + 1}`;
+        return `
+          <div class="ranking-row ${isMe ? 'me' : ''}">
+            <span class="ranking-pos">${pos}</span>
+            <span class="ranking-name">${entry.name}</span>
+            <span class="ranking-score">Onda ${entry.bestWave} <small style="color:#8b949e">(${entry.difficulty || 'Normal'})</small></span>
+          </div>
+        `;
+      })
+      .join('');
+  }
 
   const DIFFICULTIES = {
     normal: {
@@ -254,8 +323,12 @@
 
   function loadState() {
     try {
-      const raw = localStorage.getItem(SAVE_KEY);
-      if (!raw) return;
+      const playerKey = normalizePlayerKey(currentPlayerName);
+      const raw = localStorage.getItem(playerKey) || localStorage.getItem(SAVE_KEY);
+      if (!raw) {
+        state = createDefaultState();
+        return;
+      }
       const parsed = JSON.parse(raw);
       // On page reload: always start fresh at Wave 1 / Level 1, keeping gear, cures, stats & settings!
       const fresh = createDefaultState();
@@ -280,7 +353,10 @@
   function saveState() {
     try {
       state.infection = player.infection || 0;
-      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      const playerKey = normalizePlayerKey(currentPlayerName);
+      localStorage.setItem(playerKey, JSON.stringify(state));
+      localStorage.setItem(LAST_PLAYER_KEY, currentPlayerName);
+      updateRankingRecord();
     } catch (_) {}
   }
   window.addEventListener('beforeunload', saveState);
@@ -3636,7 +3712,44 @@
     finishDeathToStartScreen();
   });
 
+  function switchPlayerProfile(newName) {
+    const clean = (newName || '').trim() || 'Sobrevivente';
+    if (clean === currentPlayerName) return;
+    currentPlayerName = clean;
+    localStorage.setItem(LAST_PLAYER_KEY, currentPlayerName);
+    loadState();
+    updateDifficultyButtons();
+    setDifficulty(state.difficulty || 'normal');
+    updateModeBtn();
+    updateMuteBtn();
+    startModeSelect.value = state.controlMode || 'auto';
+    startRecycleSelect.value = String(state.autoRecycleTier || 0);
+    startAutoCureSelect.value = String(state.autoCureThreshold ?? 80);
+    autoUpgradeSelect.value = state.autoUpgrade || 'off';
+    updateStartGearSummary();
+    renderUpgrades();
+    renderGearBar();
+    updateHUD();
+  }
+
+  if (playerNameInput) {
+    playerNameInput.value = currentPlayerName;
+    playerNameInput.addEventListener('change', () => switchPlayerProfile(playerNameInput.value));
+  }
+
+  if (btnOpenRanking && rankingModal) {
+    btnOpenRanking.addEventListener('click', () => {
+      updateRankingRecord();
+      renderRanking();
+      rankingModal.classList.remove('hidden');
+    });
+  }
+  if (btnCloseRanking && rankingModal) {
+    btnCloseRanking.addEventListener('click', () => rankingModal.classList.add('hidden'));
+  }
+
   btnStartGame.addEventListener('click', () => {
+    if (playerNameInput) switchPlayerProfile(playerNameInput.value);
     gameStarted = true;
     startScreen.classList.add('hidden');
     // On mobile/touch or compact landscape screens, start with the Menu panel collapsed for full-screen gameplay!
@@ -3868,6 +3981,23 @@
 
   // Init
   loadState();
+  const urlParams = new URLSearchParams(window.location.search);
+  const testWave = Number(urlParams.get('testWave'));
+  if (testWave >= 1) {
+    isTestWaveMode = true;
+    state.wave = testWave;
+    state.waveTarget = Math.floor(10 + state.wave * 3.5);
+    state.waveKills = Math.floor(state.waveTarget * 0.52);
+    state.level = Math.max(state.level, testWave);
+    state.gold = Math.max(state.gold, 50000);
+    state.upgrades.damage = Math.max(state.upgrades.damage, 30);
+    state.upgrades.fireRate = Math.max(state.upgrades.fireRate, 15);
+    state.upgrades.maxHp = Math.max(state.upgrades.maxHp, 30);
+    state.upgrades.regen = Math.max(state.upgrades.regen, 15);
+    state.upgrades.multishot = 4;
+    state.upgrades.drones = 4;
+    state.upgrades.pierce = 8;
+  }
   updateDifficultyButtons();
   setDifficulty(state.difficulty || 'normal');
   updateModeBtn();

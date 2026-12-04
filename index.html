@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0d1117" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon.png" />
-  <link rel="stylesheet" href="style.css?v=13" />
+  <link rel="stylesheet" href="style.css?v=14" />
 </head>
 <body>
   <!-- Tela Inicial -->
@@ -40,6 +40,11 @@
         </div>
       </div>
       <p id="start-subtitle" class="start-subtitle">Seu sobrevivente luta sozinho nas ruas destruídas. Escolha suas opções e evolua-o para sobreviver às hordas.</p>
+
+      <div class="player-profile-row">
+        <input id="player-name-input" class="player-name-input" type="text" maxlength="18" placeholder="👤 Seu nome de jogador..." />
+        <button id="btn-open-ranking" class="ranking-open-btn" title="Ver Ranking dos Jogadores">🏆 Ranking</button>
+      </div>
 
       <div class="start-section-label">DIFICULDADE</div>
       <div class="diff-selector">
@@ -289,8 +294,21 @@
   </div>
 
   <div id="gear-tooltip" class="gear-tooltip hidden"></div>
+
+  <!-- Modal de Ranking -->
+  <div id="ranking-modal" class="ranking-modal hidden">
+    <div class="ranking-card">
+      <div class="ranking-header">
+        <h2>🏆 RANKING DE SOBREVIVENTES</h2>
+        <button id="btn-close-ranking" class="ctrl-btn danger">✕</button>
+      </div>
+      <div id="ranking-list" class="ranking-list"></div>
+      <p class="ranking-note">Cada nome de jogador salva seu próprio progresso automaticamente.</p>
+    </div>
+  </div>
+
   <script type="module" src="discord-init.js"></script>
-  <script src="game.js?v=17"></script>
+  <script src="game.js?v=18"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
