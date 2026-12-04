@@ -1464,25 +1464,51 @@ body {
     width: 100%;
     height: 100%;
   }
-  /* Floating ultra-compact translucent Top HUD over the game */
+  /* Floating vertical side HUDs (left: stats list, right: control buttons) */
   .top-hud {
     position: absolute;
-    top: 4px;
+    top: 6px;
     left: 6px;
     right: 6px;
     min-height: auto;
     height: auto;
-    padding: 3px 6px;
+    padding: 0;
+    gap: 6px;
+    background: transparent;
+    border: none;
+    backdrop-filter: none;
+    align-items: flex-start;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .hud-group {
+    flex-direction: column;
+    align-items: flex-start;
     gap: 4px;
+    pointer-events: auto;
+  }
+  .hud-center {
+    position: absolute;
+    top: 96px;
+    left: 0;
+    width: 110px;
+    max-width: 110px;
     background: rgba(13, 17, 23, 0.55);
+    padding: 3px 6px;
+    border-radius: 6px;
     border: 1px solid rgba(48, 54, 61, 0.5);
-    border-radius: 8px;
-    backdrop-filter: blur(2px);
+    pointer-events: auto;
+  }
+  .hud-controls {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    pointer-events: auto;
   }
   .hud-pill {
-    padding: 2px 6px;
+    padding: 2px 7px;
     gap: 4px;
-    background: rgba(22, 27, 34, 0.65);
+    background: rgba(13, 17, 23, 0.62);
   }
   .hud-pill .label {
     font-size: 9px;
@@ -1490,16 +1516,14 @@ body {
   .hud-pill strong {
     font-size: 11px;
   }
-  .hud-center {
-    max-width: 110px;
-  }
   .level-badge {
     font-size: 10px;
     padding: 2px 5px;
   }
   .ctrl-btn {
-    padding: 3px 6px;
+    padding: 4px 7px;
     font-size: 11px;
+    background: rgba(13, 17, 23, 0.68);
   }
   /* Floating ultra-compact translucent Bottom HUD (only HP + Infection) */
   .bottom-hud {
