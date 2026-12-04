@@ -1621,6 +1621,17 @@
       });
     }
 
+    // Medkit drop (instant HP heal on pickup)
+    const medkitChance = z.type === 'boss' ? 0.65 : z.type === 'tank' ? 0.12 : 0.025;
+    if (Math.random() < medkitChance) {
+      drops.push({
+        x: clampX(z.x - 8),
+        y: clampY(z.y + 8),
+        type: 'medkit',
+        radius: 8,
+      });
+    }
+
     if (z.type === 'boss') {
       screenShake = 10;
       showToast(`🏆 CHEFE DA ONDA ${state.wave} DERROTADO!`);
@@ -2218,7 +2229,7 @@
       const dy = player.y - d.y;
       const dist = Math.hypot(dx, dy) || 1;
 
-      if (d.type !== 'gear' && d.type !== 'cure' && dist < stats.magnetRadius) {
+      if (d.type !== 'gear' && d.type !== 'cure' && d.type !== 'medkit' && dist < stats.magnetRadius) {
         const pull = 380 * dt;
         d.x += (dx / dist) * pull;
         d.y += (dy / dist) * pull;
@@ -2232,7 +2243,29 @@
         } else if (d.type === 'xp') {
           gainXp(d.value);
           drops.splice(i, 1);
-        } else if (d.type === 'cure') {
+        } else if (d.type === 'medkit') {
+          const heal = Math.round(stats.maxHp * 0.35);
+          player.hp = Math.min(stats.maxHp, player.hp + heal);
+          spawnBurst(player.x, player.y, '#3fb950', 12);
+          playSfx('cure');
+          addFloatingText(player.x, player.y - 28, `✚ +${heal} HP`, '#3fb950', 14);
+          drops.splice(i, 1);
+        } else if (d.type === 'medkit') {
+        ctx.fillStyle = 'rgba(63, 185, 80, 0.28)';
+        ctx.beginPath();
+        ctx.arc(0, 0, d.radius + 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#3fb950';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-8, -7, 16, 14, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#da3633';
+        ctx.fillRect(-5, -1.8, 10, 3.6);
+        ctx.fillRect(-1.8, -5, 3.6, 10);
+      } else if (d.type === 'cure') {
           state.cures = (state.cures || 0) + 1;
           spawnBurst(player.x, player.y, '#00e5ff', 14);
           showToast('💉 Injeção de Cura coletada! Clique no slot 💉 para usar.');
@@ -2940,6 +2973,21 @@
         ctx.beginPath();
         ctx.arc(0, 0, d.radius * 0.4, 0, Math.PI * 2);
         ctx.fill();
+      } else if (d.type === 'medkit') {
+        ctx.fillStyle = 'rgba(63, 185, 80, 0.28)';
+        ctx.beginPath();
+        ctx.arc(0, 0, d.radius + 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#3fb950';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-8, -7, 16, 14, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#da3633';
+        ctx.fillRect(-5, -1.8, 10, 3.6);
+        ctx.fillRect(-1.8, -5, 3.6, 10);
       } else if (d.type === 'cure') {
         const pulse = 0.3 + Math.abs(Math.sin(worldTime * 6)) * 0.3;
         ctx.fillStyle = '#00e5ff';
