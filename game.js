@@ -1370,6 +1370,41 @@
     if (isBoss) {
       type = 'boss';
       const bossTier = Math.max(1, Math.floor(w / 5));
+
+      // Wave 100 (and every 100th wave): Mirror Soldier Boss with the player's own stats!
+      if (w >= 100 && w % 100 === 0) {
+        const pStats = getStats();
+        zombies.push({
+          x,
+          y,
+          radius: 30,
+          speed: Math.min(240, pStats.moveSpeed * 0.85),
+          hp: Math.max(1500, Math.round(pStats.maxHp * 14)),
+          maxHp: Math.max(1500, Math.round(pStats.maxHp * 14)),
+          damage: Math.max(18, Math.round(pStats.damage * 0.35)),
+          color: '#ff3b30',
+          type: 'boss',
+          bossVariant: 'soldier',
+          bossName: `🎖️ SOLDADO ESPELHO (ONDA ${w})`,
+          bossTier,
+          mirrorMultishot: pStats.multishot,
+          mirrorFireRate: Math.min(3.2, Math.max(1.0, pStats.fireRate * 0.55)),
+          goldVal: Math.round(400 + w * 25),
+          xpVal: Math.round(400 + w * 20),
+          angle: 0,
+          walkCycle: 0,
+          hitFlash: 0,
+          hitCooldown: 0,
+          droneHitCooldown: 0,
+          shootCooldown: 0.9,
+          chargeCooldown: 4.5,
+          chargeTime: 0,
+          chargeAngle: 0,
+          summonCooldown: 7.0,
+        });
+        return;
+      }
+
       const bossVariants = [
         { id: 'butcher', name: '👹 CARNICEIRO', color: '#da3633', radius: 30 },
         { id: 'toxic', name: '☣️ RAINHA TÓXICA', color: '#3fb950', radius: 32 },
@@ -1420,7 +1455,9 @@
       return;
     } else if (!forcedType) {
       const r = Math.random();
-      if (w >= 2 && r < 0.22) {
+      if (w >= 100 && r < 0.24) {
+        type = 'rogue';
+      } else if (w >= 2 && r < 0.22) {
         type = 'runner';
       } else if (w >= 2 && r < 0.36) {
         type = 'spitter';
@@ -1431,7 +1468,15 @@
       }
     }
 
-    if (type === 'runner') {
+    if (type === 'rogue') {
+      radius = 14;
+      speed = (78 + Math.min(55, w * 0.6)) * diff.spdMult;
+      hp = Math.round(45 * hpScale);
+      damage = Math.round((14 + w * 2.4) * diff.dmgMult);
+      color = '#ff5252';
+      goldVal = Math.round(14 + w * 2.5);
+      xpVal = Math.round(18 + w * 2.8);
+    } else if (type === 'runner') {
       radius = 10;
       speed = (92 + Math.min(65, w * 2.5)) * diff.spdMult;
       hp = Math.round(16 * hpScale);
@@ -2169,6 +2214,26 @@
 
       let curSpeed = z.speed;
 
+      // Rogue Survivor (Wave 100+): keeps tactical range and fires rifle bullets!
+      if (z.type === 'rogue') {
+        z.shootCooldown -= dt;
+        if (dist < 260) curSpeed = z.speed * 0.2;
+        if (z.shootCooldown <= 0 && dist < 460) {
+          z.shootCooldown = 1.45;
+          const ang = Math.atan2(dy, dx);
+          enemyBullets.push({
+            x: z.x + Math.cos(ang) * 16,
+            y: z.y + Math.sin(ang) * 16,
+            vx: Math.cos(ang) * 340,
+            vy: Math.sin(ang) * 340,
+            damage: z.damage,
+            radius: 4.5,
+            color: '#ff5252',
+            life: 2.0,
+          });
+        }
+      }
+
       // Spitter keeps mid-range and shoots acid
       if (z.type === 'spitter') {
         z.shootCooldown -= dt;
@@ -2202,7 +2267,26 @@
           z.walkCycle += dt * 14;
         } else {
           // Variant-specific ranged / AOE attacks
-          if (z.bossVariant === 'toxic' && z.shootCooldown <= 0 && dist < 440) {
+          if (z.bossVariant === 'soldier' && z.shootCooldown <= 0 && dist < 520) {
+            z.shootCooldown = 1 / (z.mirrorFireRate || 1.5);
+            const baseAng = Math.atan2(dy, dx);
+            const count = z.mirrorMultishot || 1;
+            const spread = 0.14;
+            const startAng = baseAng - ((count - 1) * spread) / 2;
+            for (let k = 0; k < count; k++) {
+              const ang = startAng + k * spread;
+              enemyBullets.push({
+                x: z.x + Math.cos(ang) * z.radius,
+                y: z.y + Math.sin(ang) * z.radius,
+                vx: Math.cos(ang) * 360,
+                vy: Math.sin(ang) * 360,
+                damage: z.damage,
+                radius: 5,
+                color: '#ff5252',
+                life: 2.2,
+              });
+            }
+          } else if (z.bossVariant === 'toxic' && z.shootCooldown <= 0 && dist < 440) {
             z.shootCooldown = Math.max(1.8, 3.0 - (z.bossTier || 1) * 0.12);
             const baseAng = Math.atan2(dy, dx);
             for (let k = -2; k <= 2; k++) {
@@ -2265,11 +2349,13 @@
           if (z.summonCooldown <= 0 && zombies.length < 68) {
             z.summonCooldown = Math.max(4.8, 7.8 - (z.bossTier || 1) * 0.25);
             const minionType =
-              z.bossVariant === 'toxic'
-                ? 'spitter'
-                : z.bossVariant === 'infernal'
-                  ? 'bomber'
-                  : 'runner';
+              z.bossVariant === 'soldier'
+                ? 'rogue'
+                : z.bossVariant === 'toxic'
+                  ? 'spitter'
+                  : z.bossVariant === 'infernal'
+                    ? 'bomber'
+                    : 'runner';
             const count = Math.min(4, 2 + Math.floor((z.bossTier || 1) / 3));
             for (let s = 0; s < count; s++) {
               const ang = Math.random() * Math.PI * 2;
@@ -2694,11 +2780,12 @@
               : 'rgba(218, 54, 51, 0.22)';
     ctx.fill();
 
-    const bossSpriteKey = `boss_${v}`;
+    const bossSpriteKey = v === 'soldier' ? 'survivor' : `boss_${v}`;
     if (isSpriteReady(bossSpriteKey)) {
       const sz = r * 2.85;
       ctx.imageSmoothingEnabled = false;
       if (isHit) ctx.filter = 'brightness(2.8)';
+      else if (v === 'soldier') ctx.filter = 'hue-rotate(150deg) saturate(1.8) contrast(1.15)';
       ctx.drawImage(SPRITES[bossSpriteKey], -sz / 2, -sz / 2, sz, sz);
       ctx.filter = 'none';
       ctx.restore();
@@ -2914,11 +3001,13 @@
     const r = z.radius;
     const isHit = z.hitFlash > 0;
 
-    if (isSpriteReady(z.type)) {
+    const spriteKey = z.type === 'rogue' ? 'survivor' : z.type;
+    if (isSpriteReady(spriteKey)) {
       const sz = r * 3.1;
       ctx.imageSmoothingEnabled = false;
       if (isHit) ctx.filter = 'brightness(2.8)';
-      ctx.drawImage(SPRITES[z.type], -sz / 2, -sz / 2, sz, sz);
+      else if (z.type === 'rogue') ctx.filter = 'hue-rotate(140deg) saturate(1.7)';
+      ctx.drawImage(SPRITES[spriteKey], -sz / 2, -sz / 2, sz, sz);
       ctx.filter = 'none';
       ctx.restore();
 
@@ -3195,15 +3284,16 @@
       ctx.restore();
     }
 
-    // 6b. Enemy Acid Bullets
+    // 6b. Enemy Acid & Rifle Bullets
     for (const eb of enemyBullets) {
+      const col = eb.color || '#7ee787';
       ctx.beginPath();
       ctx.arc(eb.x, eb.y, eb.radius + 2.5, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(126, 231, 135, 0.3)';
+      ctx.fillStyle = eb.color ? 'rgba(255, 82, 82, 0.35)' : 'rgba(126, 231, 135, 0.3)';
       ctx.fill();
       ctx.beginPath();
       ctx.arc(eb.x, eb.y, eb.radius, 0, Math.PI * 2);
-      ctx.fillStyle = '#7ee787';
+      ctx.fillStyle = col;
       ctx.fill();
     }
 
