@@ -1380,11 +1380,13 @@
       const tierHpMult = 1 + (bossTier - 1) * 0.325;
       const tierDmgMult = 1 + (bossTier - 1) * 0.16;
       const tierSpdMult = 1 + (bossTier - 1) * 0.055;
+      const bossDiffHp = state.difficulty === 'nightmare' ? 2.1 : state.difficulty === 'hard' ? 1.45 : 1.0;
+      const bossDiffDmg = state.difficulty === 'nightmare' ? 1.55 : state.difficulty === 'hard' ? 1.25 : 1.0;
 
       radius = Math.min(44, variant.radius + Math.floor((bossTier - 1) / 4) * 3);
       speed = (46 + Math.min(34, w * 1.15)) * diff.spdMult * tierSpdMult;
-      hp = Math.round(375 * hpScale * tierHpMult);
-      damage = Math.round((26 + w * 4.8) * diff.dmgMult * tierDmgMult);
+      hp = Math.round(375 * hpScale * tierHpMult * bossDiffHp);
+      damage = Math.round((26 + w * 4.8) * diff.dmgMult * tierDmgMult * bossDiffDmg);
       color = variant.color;
       goldVal = Math.round((50 + w * 16) * (1 + (bossTier - 1) * 0.25));
       xpVal = Math.round((55 + w * 14) * (1 + (bossTier - 1) * 0.2));
