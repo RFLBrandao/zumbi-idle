@@ -1633,7 +1633,7 @@
     }
 
     // Ultra-rare Injection Cure drop
-    const cureChance = z.type === 'boss' ? 0.22 : z.type === 'tank' ? 0.015 : 0.003;
+    const cureChance = z.type === 'boss' ? 0.10 : z.type === 'tank' ? 0.004 : 0.0008;
     if (Math.random() < cureChance) {
       drops.push({
         x: clampX(z.x + 8),
@@ -1643,8 +1643,8 @@
       });
     }
 
-    // Medkit drop (instant HP heal on pickup)
-    const medkitChance = z.type === 'boss' ? 0.65 : z.type === 'tank' ? 0.12 : 0.025;
+    // Medkit drop (instant HP heal on pickup — rare)
+    const medkitChance = z.type === 'boss' ? 0.35 : z.type === 'tank' ? 0.04 : 0.008;
     if (Math.random() < medkitChance) {
       drops.push({
         x: clampX(z.x - 8),
