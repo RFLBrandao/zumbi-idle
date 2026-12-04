@@ -391,7 +391,8 @@
   let particles = [];
   let floatingTexts = [];
   let shockwaves = [];
-  let grenades = []; // thrown special grenades
+  let grenades = []; // thrown decoy goats in flight
+  let activeGoat = null; // live decoy goat running away from player for 10s
   let decals = []; // ground blood stains
   let ashMotes = []; // floating apocalyptic ash/embers
   let pendingGear = null;
@@ -1061,6 +1062,27 @@
           osc.start(t);
           osc.stop(t + 0.11);
         });
+      } else if (type === 'goat') {
+        // Synthesized goat bleat ("Beeeee!") with fast vibrato!
+        const osc = audioCtx.createOscillator();
+        const lfo = audioCtx.createOscillator();
+        const lfoGain = audioCtx.createGain();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.linearRampToValueAtTime(290, now + 0.45);
+        lfo.type = 'sine';
+        lfo.frequency.setValueAtTime(17, now);
+        lfoGain.gain.setValueAtTime(32, now);
+        lfo.connect(lfoGain).connect(osc.frequency);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.09, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now);
+        lfo.start(now);
+        osc.stop(now + 0.5);
+        lfo.stop(now + 0.5);
       } else if (type === 'boss') {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
@@ -1917,24 +1939,9 @@
     if (!gameStarted || state.paused || player.grenadeCooldown > 0) return;
     player.grenadeCooldown = 60; // 1 minute cooldown
 
-    // Target densest / nearest zombie, or throw forward
-    let tx = player.x + Math.cos(player.angle) * 200;
-    let ty = player.y + Math.sin(player.angle) * 200;
-    if (zombies.length > 0) {
-      let bestZ = zombies[0];
-      let bestDist = Infinity;
-      for (const z of zombies) {
-        const d = Math.hypot(z.x - player.x, z.y - player.y);
-        if (d < bestDist) {
-          bestDist = d;
-          bestZ = z;
-        }
-      }
-      tx = bestZ.x;
-      ty = bestZ.y;
-    }
-    tx = Math.min(Math.max(tx, 60), width - 60);
-    ty = Math.min(Math.max(ty, 60), height - 60);
+    // Throw the goat to the opposite side of the map (far from the player!)
+    const tx = player.x < width / 2 ? width - 140 : 140;
+    const ty = player.y < height / 2 ? height - 130 : 130;
 
     grenades.push({
       startX: player.x,
@@ -1942,9 +1949,10 @@
       targetX: tx,
       targetY: ty,
       t: 0,
-      duration: 0.45,
+      duration: 0.55,
     });
-    addFloatingText(player.x, player.y - 26, '💣 GRANADA!', '#f0b429', 14);
+    playSfx('goat');
+    addFloatingText(player.x, player.y - 26, '🐐 BEEEEEE!', '#f0b429', 15);
     updateHUD();
   }
 
@@ -2042,13 +2050,16 @@
       }
     }
 
-    // Update Zombies
+    // Update Zombies (chase active Goat decoy if alive, otherwise chase player!)
     for (let i = zombies.length - 1; i >= 0; i--) {
       const z = zombies[i];
       if (!z) continue;
-      const dx = player.x - z.x;
-      const dy = player.y - z.y;
+      const targetX = activeGoat ? activeGoat.x : player.x;
+      const targetY = activeGoat ? activeGoat.y : player.y;
+      const dx = targetX - z.x;
+      const dy = targetY - z.y;
       const dist = Math.hypot(dx, dy) || 1;
+      const distToPlayer = Math.hypot(player.x - z.x, player.y - z.y) || 1;
 
       let curSpeed = z.speed;
 
@@ -2194,7 +2205,7 @@
       }
 
       // Damage player on contact
-      if (dist < z.radius + player.radius && z.hitCooldown <= 0) {
+      if (distToPlayer < z.radius + player.radius && z.hitCooldown <= 0) {
         if (z.type === 'bomber') {
           killZombie(z, i);
           if (zombies.length === 0) break;
@@ -2308,51 +2319,63 @@
       if (p.life <= 0) particles.splice(i, 1);
     }
 
-    // Update Thrown Grenades
+    // Update Thrown Decoy Goats (landing spawns live Goat for 10s)
     for (let i = grenades.length - 1; i >= 0; i--) {
       const gr = grenades[i];
       gr.t += dt / gr.duration;
       if (gr.t >= 1) {
         grenades.splice(i, 1);
-        const blastR = 185;
-        const dmg = Math.round(stats.damage * 8);
+        activeGoat = {
+          x: gr.targetX,
+          y: gr.targetY,
+          life: 10.0,
+          bleatTimer: 3.2,
+          hopPhase: 0,
+        };
         shockwaves.push({
-          x: gr.targetX,
-          y: gr.targetY,
+          x: activeGoat.x,
+          y: activeGoat.y,
           radius: 14,
-          maxRadius: blastR,
-          life: 0.42,
-          maxLife: 0.42,
-          color: '#f0883e',
+          maxRadius: 160,
+          life: 0.4,
+          maxLife: 0.4,
+          color: '#f0b429',
         });
-        spawnBurst(gr.targetX, gr.targetY, '#f0883e', 30);
-        spawnBurst(gr.targetX, gr.targetY, '#ffdf6b', 16);
-        if (decals.length > 65) decals.shift();
-        decals.push({
-          x: gr.targetX,
-          y: gr.targetY,
-          radius: 34,
-          color: 'rgba(15, 15, 15, 0.55)',
-          life: 20,
-          maxLife: 20,
-        });
-        playSfx('explosion');
-        screenShake = Math.max(screenShake, 12);
+        playSfx('goat');
+        addFloatingText(activeGoat.x, activeGoat.y - 24, '🐐 Beeeee!', '#f0b429', 15);
+      }
+    }
 
-        for (let j = zombies.length - 1; j >= 0; j--) {
-          const z = zombies[j];
-          if (!z) continue;
-          const dist = Math.hypot(z.x - gr.targetX, z.y - gr.targetY) || 1;
-          if (dist <= blastR + z.radius) {
-            z.hp -= dmg;
-            z.hitFlash = 0.2;
-            const push = z.type === 'boss' ? 24 : 85;
-            z.x += ((z.x - gr.targetX) / dist) * push;
-            z.y += ((z.y - gr.targetY) / dist) * push;
-            addFloatingText(z.x, z.y - z.radius, `${dmg}!`, '#f0b429', 16);
-            if (z.hp <= 0) killZombie(z, j);
-          }
-        }
+    // Update Live Decoy Goat (always runs away from the player!)
+    if (activeGoat) {
+      activeGoat.life -= dt;
+      activeGoat.bleatTimer -= dt;
+      activeGoat.hopPhase += dt * 14;
+
+      const awayX = activeGoat.x - player.x;
+      const awayY = activeGoat.y - player.y;
+      const awayDist = Math.hypot(awayX, awayY) || 1;
+      const pad = 70;
+      let gx = awayX / awayDist;
+      let gy = awayY / awayDist;
+      if (activeGoat.x < pad) gx += 1.5;
+      if (activeGoat.x > width - pad) gx -= 1.5;
+      if (activeGoat.y < pad) gy += 1.5;
+      if (activeGoat.y > height - pad) gy -= 1.5;
+      const gmag = Math.hypot(gx, gy) || 1;
+      const goatSpeed = 125;
+      activeGoat.x = Math.min(Math.max(activeGoat.x + (gx / gmag) * goatSpeed * dt, 34), width - 34);
+      activeGoat.y = Math.min(Math.max(activeGoat.y + (gy / gmag) * goatSpeed * dt, 34), height - 34);
+
+      if (activeGoat.bleatTimer <= 0) {
+        activeGoat.bleatTimer = 3.2;
+        playSfx('goat');
+        addFloatingText(activeGoat.x, activeGoat.y - 22, '🐐 Beeeee!', '#f0b429', 13);
+      }
+
+      if (activeGoat.life <= 0) {
+        spawnBurst(activeGoat.x, activeGoat.y, '#e6edf3', 14);
+        activeGoat = null;
       }
     }
 
@@ -3110,30 +3133,44 @@
       drawSurvivorSprite(player, stats);
     }
 
-    // 9b. Thrown Grenades (in-flight arc)
+    // 9b. Thrown Goat (in-flight arc) & Live Decoy Goat
     for (const gr of grenades) {
       const gx = gr.startX + (gr.targetX - gr.startX) * gr.t;
       const gy = gr.startY + (gr.targetY - gr.startY) * gr.t;
-      const arcZ = Math.sin(gr.t * Math.PI) * 48;
-      // Target danger ring
-      ctx.beginPath();
-      ctx.arc(gr.targetX, gr.targetY, 185 * gr.t, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(240, 136, 62, 0.35)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      // Grenade shadow
+      const arcZ = Math.sin(gr.t * Math.PI) * 65;
       ctx.fillStyle = 'rgba(0,0,0,0.35)';
       ctx.beginPath();
-      ctx.ellipse(gx, gy + 4, 6, 3.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(gx, gy + 6, 10, 5, 0, 0, Math.PI * 2);
       ctx.fill();
-      // Grenade body
-      ctx.fillStyle = '#3fb950';
-      ctx.strokeStyle = '#0d1117';
-      ctx.lineWidth = 1.5;
+      ctx.font = '24px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🐐', gx, gy - arcZ);
+    }
+
+    if (activeGoat) {
+      const hop = Math.abs(Math.sin(activeGoat.hopPhase)) * 7;
+      // Taunt pulse ring
+      const pulseR = 24 + (worldTime * 60) % 45;
       ctx.beginPath();
-      ctx.arc(gx, gy - arcZ, 6.5, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.arc(activeGoat.x, activeGoat.y, pulseR, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(240, 180, 41, 0.45)';
+      ctx.lineWidth = 2;
       ctx.stroke();
+      // Shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.beginPath();
+      ctx.ellipse(activeGoat.x, activeGoat.y + 8, 12, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Goat
+      ctx.font = '26px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🐐', activeGoat.x, activeGoat.y - hop);
+      // Remaining seconds label
+      ctx.font = '700 11px "Segoe UI", sans-serif';
+      ctx.fillStyle = '#f0b429';
+      ctx.fillText(`${Math.ceil(activeGoat.life)}s`, activeGoat.x, activeGoat.y - 22 - hop);
     }
 
     // 10. Floating Apocalyptic Ash & Embers
