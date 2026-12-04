@@ -607,8 +607,11 @@
     const slotKeys = ['weapon', 'helmet', 'vest', 'boots'];
     const slot = slotKeys[Math.floor(Math.random() * slotKeys.length)];
     const w = state.wave;
-    // Wave Tier brackets: 1-10 = T1, 11-20 = T2, 21-30 = T3, 31-40 = T4...
-    const waveTier = Math.floor((w - 1) / 10) + 1;
+    // Wave Tier brackets + difficulty bonus:
+    // Normal: starts T1 | Hard: starts T2/T3 | Nightmare: starts T3/T4
+    const diffTierOffset = state.difficulty === 'nightmare' ? 2 : state.difficulty === 'hard' ? 1 : 0;
+    const bonusTier = state.difficulty !== 'normal' && Math.random() < 0.35 ? 1 : 0;
+    const waveTier = Math.floor((w - 1) / 10) + 1 + diffTierOffset + bonusTier;
     const tierMult = Math.pow(2.6, waveTier - 1);
     const inTierProgress = 1 + ((w - 1) % 10) * 0.06;
     const scale = tierMult * inTierProgress * rar.mult;
