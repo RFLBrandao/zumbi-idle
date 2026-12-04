@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0d1117" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon.png" />
-  <link rel="stylesheet" href="style.css?v=11" />
+  <link rel="stylesheet" href="style.css?v=12" />
 </head>
 <body>
   <!-- Tela Inicial -->
@@ -123,6 +123,12 @@
           <div id="joystick-knob" class="joystick-knob"></div>
         </div>
 
+        <!-- Botão Flutuante de Granada (Prático no polegar direito / Tecla G) -->
+        <button id="btn-grenade" class="grenade-fab ready" title="Especial: Granada Explosiva (Tecla G — Recarga 60s)">
+          <span class="grenade-fab-icon">💣</span>
+          <span id="grenade-fab-label" class="grenade-fab-label">[G]</span>
+        </button>
+
         <div id="toast-banner" class="toast-banner hidden"></div>
 
         <!-- Overlay de Game Over -->
@@ -174,9 +180,6 @@
             <span id="inf-text" class="inf-text">0%</span>
           </div>
         </div>
-        <button id="btn-grenade" class="grenade-btn ready" title="Especial: Granada Explosiva (Tecla G — Recarga 60s)">
-          💣 Granada [G]
-        </button>
         <div class="ai-status">
           <span class="status-dot"></span>
           <span id="ai-state-text">IA Autônoma: Patrulhando</span>
@@ -263,7 +266,7 @@
 
   <div id="gear-tooltip" class="gear-tooltip hidden"></div>
   <script type="module" src="discord-init.js"></script>
-  <script src="game.js?v=9"></script>
+  <script src="game.js?v=10"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       navigator.serviceWorker.register('./sw.js').catch(() => {});

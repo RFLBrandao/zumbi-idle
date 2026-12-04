@@ -13,6 +13,7 @@
   const infBarFill = document.getElementById('inf-bar-fill');
   const infText = document.getElementById('inf-text');
   const btnGrenade = document.getElementById('btn-grenade');
+  const grenadeFabLabel = document.getElementById('grenade-fab-label');
   const slotCure = document.getElementById('slot-cure');
   const aiStateText = document.getElementById('ai-state-text');
   const toastBanner = document.getElementById('toast-banner');
@@ -239,7 +240,8 @@
       cures: 0,
       infection: 0,
       deathStats: { total: 0, combat: 0, infection: 0, bomber: 0, acid: 0, boss: 0, bestWave: 1 },
-      difficulty: 'hard',
+      unlockedDiffs: { normal: true, hard: false, nightmare: false },
+      difficulty: 'normal',
       controlMode: 'auto',
       autoRecycleTier: 0,
       autoCureThreshold: 80,
@@ -260,7 +262,8 @@
       if (parsed.equipment) fresh.equipment = { ...fresh.equipment, ...parsed.equipment };
       if (typeof parsed.cures === 'number') fresh.cures = parsed.cures;
       if (parsed.deathStats) fresh.deathStats = { ...fresh.deathStats, ...parsed.deathStats };
-      if (parsed.difficulty) fresh.difficulty = parsed.difficulty;
+      if (parsed.unlockedDiffs) fresh.unlockedDiffs = { ...fresh.unlockedDiffs, ...parsed.unlockedDiffs };
+      if (parsed.difficulty && fresh.unlockedDiffs[parsed.difficulty]) fresh.difficulty = parsed.difficulty;
       if (parsed.controlMode) fresh.controlMode = parsed.controlMode;
       if (typeof parsed.autoRecycleTier === 'number') fresh.autoRecycleTier = parsed.autoRecycleTier;
       if (typeof parsed.autoCureThreshold === 'number') fresh.autoCureThreshold = parsed.autoCureThreshold;
@@ -1248,13 +1251,13 @@
         { id: 'tyrant', name: '👑 TIRANO ABISSAL', color: '#bc8cff', radius: 36 },
       ];
       const variant = bossVariants[(bossTier - 1) % bossVariants.length];
-      const tierHpMult = 1 + (bossTier - 1) * 0.25;
-      const tierDmgMult = 1 + (bossTier - 1) * 0.14;
-      const tierSpdMult = 1 + (bossTier - 1) * 0.05;
+      const tierHpMult = 1 + (bossTier - 1) * 0.325;
+      const tierDmgMult = 1 + (bossTier - 1) * 0.16;
+      const tierSpdMult = 1 + (bossTier - 1) * 0.055;
 
       radius = Math.min(44, variant.radius + Math.floor((bossTier - 1) / 4) * 3);
       speed = (46 + Math.min(34, w * 1.15)) * diff.spdMult * tierSpdMult;
-      hp = Math.round(310 * hpScale * tierHpMult);
+      hp = Math.round(375 * hpScale * tierHpMult);
       damage = Math.round((26 + w * 4.8) * diff.dmgMult * tierDmgMult);
       color = variant.color;
       goldVal = Math.round((50 + w * 16) * (1 + (bossTier - 1) * 0.25));
@@ -1450,6 +1453,7 @@
     const keptEquipment = state.equipment || { weapon: null, helmet: null, vest: null, boots: null };
     const keptCures = state.cures || 0;
     const ds = state.deathStats || { total: 0, combat: 0, infection: 0, bomber: 0, acid: 0, boss: 0, bestWave: 1 };
+    const keptUnlocked = state.unlockedDiffs || { normal: true, hard: false, nightmare: false };
 
     const keptDiff = state.difficulty;
     const keptMode = state.controlMode;
@@ -1463,6 +1467,7 @@
     state.equipment = keptEquipment;
     state.cures = keptCures;
     state.deathStats = ds;
+    state.unlockedDiffs = keptUnlocked;
     state.difficulty = keptDiff;
     state.controlMode = keptMode;
     state.autoRecycleTier = keptRecycle;
@@ -1629,7 +1634,18 @@
         state.waveKills = 0;
         state.waveTarget = Math.floor(10 + state.wave * 3.5);
         bossSpawnedInWave = false;
-        showToast(`🌊 ONDA ${state.wave} INICIADA!`);
+        if (!state.unlockedDiffs) state.unlockedDiffs = { normal: true, hard: false, nightmare: false };
+        if (state.wave > 25 && state.difficulty === 'normal' && !state.unlockedDiffs.hard) {
+          state.unlockedDiffs.hard = true;
+          updateDifficultyButtons();
+          showToast('🔓 DIFICULDADE DIFÍCIL DESBLOQUEADA!');
+        } else if (state.wave > 25 && state.difficulty === 'hard' && !state.unlockedDiffs.nightmare) {
+          state.unlockedDiffs.nightmare = true;
+          updateDifficultyButtons();
+          showToast('🔓 DIFICULDADE PESADELO DESBLOQUEADA!');
+        } else {
+          showToast(`🌊 ONDA ${state.wave} INICIADA!`);
+        }
         saveState();
       }
     }
@@ -3112,7 +3128,7 @@
 
     const hpPct = Math.max(0, Math.min(100, (player.hp / stats.maxHp) * 100));
     hpBarFill.style.width = `${hpPct}%`;
-    hpText.textContent = `${Math.ceil(player.hp)} / ${stats.maxHp}`;
+    hpText.textContent = `${Math.max(0, Math.ceil(player.hp))} / ${stats.maxHp}`;
 
     const infPct = Math.max(0, Math.min(100, player.infection));
     infBarFill.style.width = `${infPct}%`;
@@ -3123,7 +3139,9 @@
       const isReady = cd <= 0;
       btnGrenade.disabled = !isReady;
       btnGrenade.classList.toggle('ready', isReady);
-      btnGrenade.textContent = isReady ? '💣 Granada [G]' : `💣 ${cd}s`;
+      if (grenadeFabLabel) {
+        grenadeFabLabel.textContent = isReady ? '[G]' : `${cd}s`;
+      }
     }
 
     statDmg.textContent = stats.damage;
@@ -3164,10 +3182,31 @@
   }
 
   // Controls & Start Screen
+  function updateDifficultyButtons() {
+    const unl = state.unlockedDiffs || { normal: true, hard: false, nightmare: false };
+    diffButtons.forEach(b => {
+      const key = b.dataset.diff;
+      const isUnlocked = !!unl[key];
+      b.disabled = !isUnlocked;
+      b.classList.toggle('active', key === state.difficulty);
+      const span = b.querySelector('span');
+      if (span) {
+        if (!isUnlocked) {
+          span.textContent = key === 'hard' ? '🔒 Passe Onda 25 (Normal)' : '🔒 Passe Onda 25 (Difícil)';
+        } else {
+          span.textContent =
+            key === 'normal' ? 'Ritmo equilibrado' : key === 'hard' ? 'Hordas agressivas' : 'Sobrevivência extrema';
+        }
+      }
+    });
+  }
+
   function setDifficulty(diffKey) {
     if (!DIFFICULTIES[diffKey]) return;
+    const unl = state.unlockedDiffs || { normal: true, hard: false, nightmare: false };
+    if (!unl[diffKey]) return;
     state.difficulty = diffKey;
-    diffButtons.forEach(b => b.classList.toggle('active', b.dataset.diff === diffKey));
+    updateDifficultyButtons();
     updateUpgradeButtons();
     saveState();
   }
@@ -3510,7 +3549,8 @@
 
   // Init
   loadState();
-  setDifficulty(state.difficulty || 'hard');
+  updateDifficultyButtons();
+  setDifficulty(state.difficulty || 'normal');
   updateModeBtn();
   updateMuteBtn();
   startModeSelect.value = state.controlMode || 'auto';
