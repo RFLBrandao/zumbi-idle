@@ -942,7 +942,7 @@
       c.restore();
     });
 
-    // 8. Manhole cover in intersection
+    // 8. Manhole cover, Skid Marks, Puddles & "QUARENTENA" Street Stencil
     c.beginPath();
     c.arc(cx + 22, cy - 18, 9, 0, Math.PI * 2);
     c.fillStyle = '#2c3138';
@@ -950,6 +950,107 @@
     c.strokeStyle = '#101316';
     c.lineWidth = 2;
     c.stroke();
+
+    // Tire skid marks curving through intersection
+    c.strokeStyle = 'rgba(5, 7, 9, 0.45)';
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(cx - 180, cy + 28);
+    c.quadraticCurveTo(cx - 20, cy + 25, cx + 35, cy + 165);
+    c.moveTo(cx - 180, cy + 44);
+    c.quadraticCurveTo(cx - 34, cy + 40, cx + 18, cy + 165);
+    c.stroke();
+
+    // Dark oil/rain puddles
+    const puddles = [
+      { x: cx - 70, y: cy - 160, rx: 28, ry: 16 },
+      { x: cx + 190, y: cy + 52, rx: 32, ry: 18 },
+      { x: cx - 220, y: cy - 30, rx: 24, ry: 14 },
+    ];
+    puddles.forEach(p => {
+      c.fillStyle = 'rgba(10, 18, 28, 0.55)';
+      c.beginPath();
+      c.ellipse(p.x, p.y, p.rx, p.ry, 0.2, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = 'rgba(88, 166, 255, 0.12)';
+      c.lineWidth = 1;
+      c.stroke();
+    });
+
+    // Overgrown weeds/moss patches on sidewalk cracks
+    for (let i = 0; i < 35; i++) {
+      const wx = Math.random() * width;
+      const wy = Math.random() * height;
+      if (Math.abs(wx - cx) < roadW / 2 - 12 || Math.abs(wy - cy) < roadW / 2 - 12) continue;
+      c.fillStyle = 'rgba(46, 105, 55, 0.35)';
+      c.beginPath();
+      c.arc(wx, wy, 4 + Math.random() * 8, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    // Faded road stencil "QUARENTENA"
+    c.save();
+    c.translate(cx - roadW * 0.95, cy - 12);
+    c.font = '900 18px "Segoe UI", sans-serif';
+    c.fillStyle = 'rgba(218, 54, 51, 0.28)';
+    c.textAlign = 'center';
+    c.fillText('QUARENTENA', 0, 0);
+    c.restore();
+
+    // Sandbag Barricades & Traffic Cones near corners
+    const barricades = [
+      { x: cx - roadW / 2 - 38, y: cy + roadW / 2 + 22, ang: 0.45 },
+      { x: cx + roadW / 2 + 38, y: cy - roadW / 2 - 22, ang: 0.45 },
+    ];
+    barricades.forEach(b => {
+      c.save();
+      c.translate(b.x, b.y);
+      c.rotate(b.ang);
+      for (let s = -2; s <= 2; s++) {
+        c.fillStyle = s % 2 === 0 ? '#7a6c53' : '#665a44';
+        c.strokeStyle = '#1b1d20';
+        c.lineWidth = 1.2;
+        c.beginPath();
+        c.roundRect(s * 12 - 6, -5, 13, 9, 4);
+        c.fill();
+        c.stroke();
+      }
+      c.restore();
+    });
+
+    // Orange Traffic Cones
+    const cones = [
+      { x: cx - roadW / 2 - 16, y: cy + roadW / 2 + 48 },
+      { x: cx + roadW / 2 + 20, y: cy - roadW / 2 - 52 },
+      { x: cx + roadW / 2 + 65, y: cy + roadW / 2 + 16 },
+    ];
+    cones.forEach(cn => {
+      c.fillStyle = '#f0883e';
+      c.beginPath();
+      c.arc(cn.x, cn.y, 5, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#e6edf3';
+      c.beginPath();
+      c.arc(cn.x, cn.y, 2.2, 0, Math.PI * 2);
+      c.fill();
+    });
+
+    // Headlight beam from the first wrecked car
+    c.save();
+    c.translate(cars[0].x, cars[0].y);
+    c.rotate(cars[0].ang);
+    const beam = c.createRadialGradient(24, -6, 2, 72, -6, 68);
+    beam.addColorStop(0, 'rgba(255, 240, 180, 0.28)');
+    beam.addColorStop(1, 'rgba(255, 240, 180, 0)');
+    c.fillStyle = beam;
+    c.beginPath();
+    c.moveTo(22, -9);
+    c.lineTo(105, -32);
+    c.lineTo(105, 16);
+    c.lineTo(22, -2);
+    c.closePath();
+    c.fill();
+    c.restore();
 
     // 9. Warm Streetlamp Light Pools at the 4 intersection corners
     const lamps = [
@@ -3182,6 +3283,44 @@
       ctx.arc(m.x, m.y, m.size, 0, Math.PI * 2);
       ctx.fill();
     }
+
+    // 10b. Live Burn Barrels (flickering warm firelight in 2 corners)
+    const barrels = [
+      { x: width * 0.22, y: height * 0.24 },
+      { x: width * 0.78, y: height * 0.76 },
+    ];
+    for (let bi = 0; bi < barrels.length; bi++) {
+      const b = barrels[bi];
+      const flick = 0.85 + Math.sin(worldTime * 11 + bi * 2) * 0.15;
+      const fireGrad = ctx.createRadialGradient(b.x, b.y, 4, b.x, b.y, 78 * flick);
+      fireGrad.addColorStop(0, 'rgba(255, 150, 40, 0.34)');
+      fireGrad.addColorStop(0.5, 'rgba(218, 54, 51, 0.14)');
+      fireGrad.addColorStop(1, 'rgba(218, 54, 51, 0)');
+      ctx.fillStyle = fireGrad;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 78 * flick, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#2c3138';
+      ctx.strokeStyle = '#0d1117';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffdf6b';
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 5.5 * flick, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 10c. Subtle Atmospheric Apocalyptic Vignette
+    const vig = ctx.createRadialGradient(width / 2, height / 2, width * 0.32, width / 2, height / 2, width * 0.65);
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vig.addColorStop(1, 'rgba(5, 7, 10, 0.42)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, width, height);
 
     // 11. Floating Combat Texts
     ctx.textAlign = 'center';
