@@ -19,6 +19,7 @@
   const toastBanner = document.getElementById('toast-banner');
   const gameoverOverlay = document.getElementById('gameover-overlay');
   const gameoverReason = document.getElementById('gameover-reason');
+  const btnGameoverRevive = document.getElementById('btn-gameover-revive');
   const btnGameoverHome = document.getElementById('btn-gameover-home');
   const bossBarContainer = document.getElementById('boss-bar-container');
   const bossBarFill = document.getElementById('boss-bar-fill');
@@ -486,6 +487,48 @@
   let isDying = false;
   let deathTimer = 0;
   let pendingDeathReason = '';
+  let revivedThisRun = false;
+
+  // --- CrazyGames SDK v3 Helper (safe no-op outside CrazyGames) ---
+  let cgReady = false;
+  (async () => {
+    try {
+      if (window.CrazyGames && window.CrazyGames.SDK) {
+        await window.CrazyGames.SDK.init();
+        cgReady = true;
+      }
+    } catch (_) {}
+  })();
+
+  function cgGameplay(active) {
+    try {
+      if (!cgReady || !window.CrazyGames?.SDK?.game) return;
+      if (active) window.CrazyGames.SDK.game.gameplayStart();
+      else window.CrazyGames.SDK.game.gameplayStop();
+    } catch (_) {}
+  }
+
+  function requestRewardedAd(onReward) {
+    if (cgReady && window.CrazyGames?.SDK?.ad) {
+      const wasMuted = state.muted;
+      state.muted = true;
+      cgGameplay(false);
+      window.CrazyGames.SDK.ad.requestAd('rewarded', {
+        adFinished: () => {
+          state.muted = wasMuted;
+          cgGameplay(true);
+          onReward();
+        },
+        adError: () => {
+          state.muted = wasMuted;
+          showToast('⚠ Anúncio indisponível no momento.');
+        },
+      });
+    } else {
+      // Fallback outside CrazyGames (local / GitHub Pages / itch.io)
+      onReward();
+    }
+  }
   let buyMult = 1; // 1, 5, or 'max'
   const keys = {};
 
@@ -3719,8 +3762,38 @@
   }
 
   btnGameoverHome.addEventListener('click', () => {
+    cgGameplay(false);
+    revivedThisRun = false;
     finishDeathToStartScreen();
   });
+
+  if (btnGameoverRevive) {
+    btnGameoverRevive.addEventListener('click', () => {
+      if (revivedThisRun) return;
+      requestRewardedAd(() => {
+        revivedThisRun = true;
+        isDying = false;
+        gameoverOverlay.classList.add('hidden');
+        const stats = getStats();
+        player.hp = stats.maxHp;
+        player.infection = 0;
+        enemyBullets = [];
+        for (const z of zombies) {
+          const dx = z.x - player.x;
+          const dy = z.y - player.y;
+          const d = Math.hypot(dx, dy) || 1;
+          if (d < 220) {
+            z.x = Math.min(Math.max(player.x + (dx / d) * 240, 30), width - 30);
+            z.y = Math.min(Math.max(player.y + (dy / d) * 240, 30), height - 30);
+          }
+        }
+        spawnBurst(player.x, player.y, '#3fb950', 22);
+        playSfx('cure');
+        showToast('💚 REVIVIDO! Boa sorte na onda!');
+        updateHUD();
+      });
+    });
+  }
 
   function switchPlayerProfile(newName) {
     const clean = (newName || '').trim() || 'Sobrevivente';
@@ -3760,7 +3833,9 @@
 
   btnStartGame.addEventListener('click', () => {
     if (playerNameInput) switchPlayerProfile(playerNameInput.value);
+    revivedThisRun = false;
     gameStarted = true;
+    cgGameplay(true);
     startScreen.classList.add('hidden');
     // On mobile/touch or compact landscape screens, start with the Menu panel collapsed for full-screen gameplay!
     if (window.innerWidth <= 1024 || 'ontouchstart' in window) {
@@ -3963,7 +4038,11 @@
         if (deathTimer > 0) {
           deathTimer -= rawDt;
           if (deathTimer <= 0) {
+            cgGameplay(false);
             gameoverReason.textContent = pendingDeathReason || `Abatido na Onda ${state.wave}`;
+            if (btnGameoverRevive) {
+              btnGameoverRevive.style.display = revivedThisRun ? 'none' : 'block';
+            }
             gameoverOverlay.classList.remove('hidden');
           }
         }

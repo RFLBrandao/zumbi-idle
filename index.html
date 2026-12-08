@@ -8,6 +8,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon.png" />
   <link rel="stylesheet" href="style.css?v=18" />
+  <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
 </head>
 <body>
   <!-- Tela Inicial -->
@@ -166,6 +167,7 @@
             <h2 class="gameover-title">GAME OVER</h2>
             <p id="gameover-reason" class="gameover-reason">Abatido na Onda 1</p>
             <p class="gameover-sub">Seus equipamentos e injeções de cura foram mantidos!</p>
+            <button id="btn-gameover-revive" class="start-play-btn" style="background:linear-gradient(90deg,#238636,#3fb950);margin-bottom:8px;">📺 REVIVER NA MESMA ONDA (ANÚNCIO)</button>
             <button id="btn-gameover-home" class="start-play-btn">↩ VOLTAR PARA O INÍCIO</button>
           </div>
         </div>
@@ -308,7 +310,7 @@
   </div>
 
   <script type="module" src="discord-init.js"></script>
-  <script src="game.js?v=19"></script>
+  <script src="game.js?v=20"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
