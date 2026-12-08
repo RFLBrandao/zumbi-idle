@@ -88,6 +88,15 @@
   let currentPlayerName = (localStorage.getItem(LAST_PLAYER_KEY) || 'Sobrevivente').trim() || 'Sobrevivente';
   let isTestWaveMode = false;
 
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   function normalizePlayerKey(name) {
     const clean = (name || 'Sobrevivente').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
     return `zumbi_idle_player_${clean || 'sobrevivente'}`;
@@ -139,8 +148,8 @@
         return `
           <div class="ranking-row ${isMe ? 'me' : ''}">
             <span class="ranking-pos">${pos}</span>
-            <span class="ranking-name">${entry.name}</span>
-            <span class="ranking-score">Onda ${entry.bestWave} <small style="color:#8b949e">(${entry.difficulty || 'Normal'})</small></span>
+            <span class="ranking-name">${escapeHtml(entry.name)}</span>
+            <span class="ranking-score">Onda ${entry.bestWave} <small style="color:#8b949e">(${escapeHtml(entry.difficulty || 'Normal')})</small></span>
           </div>
         `;
       })
@@ -351,6 +360,7 @@
   }
 
   function saveState() {
+    if (isTestWaveMode) return;
     try {
       state.infection = player.infection || 0;
       const playerKey = normalizePlayerKey(currentPlayerName);
@@ -3896,6 +3906,7 @@
   btnReset.addEventListener('click', () => {
     if (!confirm('Reiniciar todo o progresso e upgrades?')) return;
     localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(normalizePlayerKey(currentPlayerName));
     state = createDefaultState();
     zombies = [];
     bullets = [];
@@ -3981,8 +3992,9 @@
 
   // Init
   loadState();
+  const isLocalDev = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   const urlParams = new URLSearchParams(window.location.search);
-  const testWave = Number(urlParams.get('testWave'));
+  const testWave = isLocalDev ? Number(urlParams.get('testWave')) : 0;
   if (testWave >= 1) {
     isTestWaveMode = true;
     state.wave = testWave;
