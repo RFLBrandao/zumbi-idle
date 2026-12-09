@@ -1,66 +1,159 @@
-// Commercial Polish Module: Dark-Synth Background Music + Kill-Streak Combo Banner
+// Commercial Audio & Polish Engine: Multi-Layer Dark-Synth BGM + Studio-Grade Procedural SFX + Kill-Streak Banner
 (() => {
-  let bgmCtx = null;
+  let ctx = null;
+  let noiseBuf = null;
   let bgmTimer = null;
   let bgmStep = 0;
   let bgmPlaying = false;
   let muted = false;
 
-  const BASS_NOTES = [55, 55, 65.41, 55, 49, 49, 61.74, 55]; // Moody A1-C2-G1-B1 dark synth
+  function ensureAudio() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!ctx) {
+        ctx = new AC();
+        // Pre-generate 1s white noise buffer for realistic gunshots, snares & explosions
+        const len = ctx.sampleRate;
+        noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      }
+      if (ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    } catch (_) { return null; }
+  }
+
+  // Studio-grade layered SFX
+  function playKick(now, vol = 0.14) {
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(135, now);
+    osc.frequency.exponentialRampToValueAtTime(38, now + 0.14);
+    g.gain.setValueAtTime(vol, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(now); osc.stop(now + 0.17);
+  }
+
+  function playSnare(now, vol = 0.055) {
+    if (!noiseBuf) return;
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuf;
+    const filt = ctx.createBiquadFilter();
+    filt.type = 'bandpass';
+    filt.frequency.setValueAtTime(1600, now);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    src.connect(filt).connect(g).connect(ctx.destination);
+    src.start(now); src.stop(now + 0.13);
+  }
+
+  function playHiHat(now, vol = 0.018) {
+    if (!noiseBuf) return;
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuf;
+    const filt = ctx.createBiquadFilter();
+    filt.type = 'highpass';
+    filt.frequency.setValueAtTime(6500, now);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, now);
+    g.gain.exponentialRampToValueAtTime(0.0005, now + 0.04);
+    src.connect(filt).connect(g).connect(ctx.destination);
+    src.start(now); src.stop(now + 0.045);
+  }
+
+  function playKillCrunch() {
+    if (muted || !ensureAudio()) return;
+    const now = ctx.currentTime;
+    // Sub thump + wet crunch
+    playKick(now, 0.07);
+    if (noiseBuf) {
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuf;
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'lowpass';
+      filt.frequency.setValueAtTime(900, now);
+      filt.frequency.exponentialRampToValueAtTime(180, now + 0.09);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.055, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      src.connect(filt).connect(g).connect(ctx.destination);
+      src.start(now); src.stop(now + 0.1);
+    }
+  }
+
+  function playStreakChime(level) {
+    if (muted || !ensureAudio()) return;
+    const now = ctx.currentTime;
+    const notes = level >= 15 ? [523.25, 659.25, 783.99, 1046.5] : [440, 554.37, 659.25];
+    notes.forEach((f, idx) => {
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, now + idx * 0.06);
+      g.gain.setValueAtTime(0.05, now + idx * 0.06);
+      g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.18);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(now + idx * 0.06);
+      osc.stop(now + idx * 0.06 + 0.19);
+    });
+  }
+
+  // Rich 16-step Dark-Synthwave Combat Loop (Kick + Snare + Hat + Driving Bass + Eerie Arp)
+  const BASS_SEQ = [55, 55, 55, 65.41, 49, 49, 49, 61.74, 43.65, 43.65, 49, 55, 65.41, 61.74, 55, 49];
+  const ARP_SEQ  = [220, 0, 261.63, 0, 329.63, 0, 261.63, 0, 196, 0, 246.94, 0, 293.66, 0, 246.94, 0];
 
   function startBgm() {
     if (bgmPlaying) return;
+    if (!ensureAudio()) return;
     bgmPlaying = true;
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!bgmCtx) bgmCtx = new AC();
-      if (bgmCtx.state === 'suspended') bgmCtx.resume();
-    } catch (_) { return; }
 
     bgmTimer = setInterval(() => {
       if (muted || document.hidden) return;
       const startScreen = document.getElementById('start-screen');
       if (startScreen && !startScreen.classList.contains('hidden')) return;
-      try {
-        if (!bgmCtx) return;
-        if (bgmCtx.state === 'suspended') bgmCtx.resume();
-        const now = bgmCtx.currentTime;
-        const freq = BASS_NOTES[bgmStep % BASS_NOTES.length];
-        bgmStep++;
+      if (!ensureAudio()) return;
 
-        // Deep synth bass pulse
-        const osc = bgmCtx.createOscillator();
-        const filt = bgmCtx.createBiquadFilter();
-        const gain = bgmCtx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(freq, now);
-        filt.type = 'lowpass';
-        filt.frequency.setValueAtTime(280, now);
-        filt.frequency.exponentialRampToValueAtTime(110, now + 0.24);
-        gain.gain.setValueAtTime(0.032, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-        osc.connect(filt).connect(gain).connect(bgmCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.26);
+      const now = ctx.currentTime;
+      const step = bgmStep % 16;
+      bgmStep++;
 
-        // Subtle hi-hat tick on offbeats
-        if (bgmStep % 2 === 0) {
-          const hat = bgmCtx.createOscillator();
-          const hg = bgmCtx.createGain();
-          hat.type = 'square';
-          hat.frequency.setValueAtTime(1400, now);
-          hg.gain.setValueAtTime(0.006, now);
-          hg.gain.exponentialRampToValueAtTime(0.0005, now + 0.04);
-          hat.connect(hg).connect(bgmCtx.destination);
-          hat.start(now);
-          hat.stop(now + 0.045);
-        }
-      } catch (_) {}
-    }, 280);
+      // Drums: 4-on-the-floor kick + snare on 4 & 12 + crisp offbeat hi-hats
+      if (step % 4 === 0) playKick(now, 0.11);
+      if (step === 4 || step === 12) playSnare(now, 0.048);
+      if (step % 2 === 1) playHiHat(now, 0.015);
+
+      // Driving filtered sawtooth bass
+      const bFreq = BASS_SEQ[step];
+      const bOsc = ctx.createOscillator();
+      const bFilt = ctx.createBiquadFilter();
+      const bGain = ctx.createGain();
+      bOsc.type = 'sawtooth';
+      bOsc.frequency.setValueAtTime(bFreq, now);
+      bFilt.type = 'lowpass';
+      bFilt.frequency.setValueAtTime(340, now);
+      bFilt.frequency.exponentialRampToValueAtTime(115, now + 0.16);
+      bGain.gain.setValueAtTime(0.036, now);
+      bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+      bOsc.connect(bFilt).connect(bGain).connect(ctx.destination);
+      bOsc.start(now); bOsc.stop(now + 0.18);
+
+      // Eerie synthwave arpeggio
+      const aFreq = ARP_SEQ[step];
+      if (aFreq > 0) {
+        const aOsc = ctx.createOscillator();
+        const aGain = ctx.createGain();
+        aOsc.type = 'triangle';
+        aOsc.frequency.setValueAtTime(aFreq, now);
+        aGain.gain.setValueAtTime(0.014, now);
+        aGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.15);
+        aOsc.connect(aGain).connect(ctx.destination);
+        aOsc.start(now); aOsc.stop(now + 0.16);
+      }
+    }, 175); // ~171 BPM energetic survival tempo
   }
 
-  // Sync with existing mute button & start button
   window.addEventListener('DOMContentLoaded', () => {
     const btnStart = document.getElementById('btn-start-game');
     if (btnStart) btnStart.addEventListener('click', startBgm);
@@ -74,7 +167,7 @@
       });
     }
 
-    // Kill-Streak Combo Banner overlay
+    // Kill-Streak Combo Banner + Crunch SFX
     const arena = document.querySelector('.arena-section');
     if (arena) {
       const comboEl = document.createElement('div');
@@ -88,8 +181,11 @@
         setInterval(() => {
           const cur = parseInt((hudKills.textContent || '0').replace(/\D/g, ''), 10) || 0;
           if (cur > lastKills) {
-            streak += (cur - lastKills);
+            const gained = cur - lastKills;
+            streak += gained;
             lastKills = cur;
+            playKillCrunch();
+            if (streak === 10 || streak === 25) playStreakChime(streak);
             if (streak >= 5) {
               const label = streak >= 25 ? '🔥 UNSTOPPABLE' : streak >= 15 ? '⚡ RAMPAGE' : '☠️ STREAK';
               comboEl.textContent = `${label} ${streak}x`;
@@ -102,7 +198,7 @@
           } else if (cur < lastKills) {
             lastKills = cur; streak = 0; comboEl.style.opacity = '0';
           }
-        }, 250);
+        }, 220);
       }
     }
   });
