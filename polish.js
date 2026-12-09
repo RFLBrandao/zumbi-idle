@@ -111,13 +111,39 @@
 
     bgmTimer = setInterval(() => {
       if (muted || document.hidden) return;
-      const startScreen = document.getElementById('start-screen');
-      if (startScreen && !startScreen.classList.contains('hidden')) return;
       if (!ensureAudio()) return;
+
+      const startScreen = document.getElementById('start-screen');
+      const onMenu = startScreen && !startScreen.classList.contains('hidden');
 
       const now = ctx.currentTime;
       const step = bgmStep % 16;
       bgmStep++;
+
+      if (onMenu) {
+        // Atmospheric mellow dark-synth title theme (soft bass + eerie arp, no heavy drums)
+        if (step % 4 === 0) {
+          const bOsc = ctx.createOscillator(), bFilt = ctx.createBiquadFilter(), bGain = ctx.createGain();
+          bOsc.type = 'sawtooth';
+          bOsc.frequency.setValueAtTime(BASS_SEQ[step], now);
+          bFilt.type = 'lowpass'; bFilt.frequency.setValueAtTime(190, now);
+          bGain.gain.setValueAtTime(0.024, now);
+          bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+          bOsc.connect(bFilt).connect(bGain).connect(ctx.destination);
+          bOsc.start(now); bOsc.stop(now + 0.58);
+        }
+        const aFreq = ARP_SEQ[step];
+        if (aFreq > 0) {
+          const aOsc = ctx.createOscillator(), aGain = ctx.createGain();
+          aOsc.type = 'triangle';
+          aOsc.frequency.setValueAtTime(aFreq, now);
+          aGain.gain.setValueAtTime(0.016, now);
+          aGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.24);
+          aOsc.connect(aGain).connect(ctx.destination);
+          aOsc.start(now); aOsc.stop(now + 0.25);
+        }
+        return;
+      }
 
       // Drums: 4-on-the-floor kick + snare on 4 & 12 + crisp offbeat hi-hats
       if (step % 4 === 0) playKick(now, 0.11);
@@ -155,6 +181,12 @@
   }
 
   window.addEventListener('DOMContentLoaded', () => {
+    // Try starting title music immediately, and unlock on first pointer/key gesture
+    startBgm();
+    const unlock = () => { startBgm(); ensureAudio(); };
+    window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('keydown', unlock, { once: true });
+
     const btnStart = document.getElementById('btn-start-game');
     if (btnStart) btnStart.addEventListener('click', startBgm);
 
