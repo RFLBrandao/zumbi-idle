@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Zumbi Idle — Sobrevivente Autônomo</title>
+  <title>Zumbi Idle — Survival Shooter</title>
   <meta name="theme-color" content="#0d1117" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon.png" />
-  <link rel="stylesheet" href="style.css?v=18" />
+  <link rel="stylesheet" href="style.css?v=19" />
   <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
 </head>
 <body>
@@ -36,65 +36,67 @@
       <div class="start-hero">
         <img src="icon.png" alt="Zumbi Idle" class="start-logo-img" />
         <div>
-          <div id="start-badge" class="start-badge">☣ APOCALIPSE 2D IDLE</div>
+          <div id="start-badge" class="start-badge">☣ SURVIVAL SHOOTER IDLE</div>
           <h1 id="start-title">ZUMBI IDLE</h1>
         </div>
       </div>
-      <p id="start-subtitle" class="start-subtitle">Seu sobrevivente luta sozinho nas ruas destruídas. Escolha suas opções e evolua-o para sobreviver às hordas.</p>
+      <p id="start-subtitle" class="start-subtitle">Fight endless undead hordes, unlock epic gear, and survive boss waves in the ruined city.</p>
 
       <div class="player-profile-row">
-        <input id="player-name-input" class="player-name-input" type="text" maxlength="18" placeholder="👤 Seu nome de jogador..." />
-        <button id="btn-open-ranking" class="ranking-open-btn" title="Ver Ranking dos Jogadores">🏆 Ranking</button>
+        <input id="player-name-input" class="player-name-input" type="text" maxlength="18" placeholder="👤 Survivor name..." />
+        <button id="btn-open-ranking" class="ranking-open-btn" title="Leaderboard">🏆 Top</button>
       </div>
 
-      <div class="start-section-label">DIFICULDADE</div>
       <div class="diff-selector">
         <button class="diff-btn" data-diff="normal">
           <strong>Normal</strong>
-          <span>Ritmo equilibrado</span>
+          <span>Balanced</span>
         </button>
         <button class="diff-btn active" data-diff="hard">
-          <strong>Difícil</strong>
-          <span>Hordas agressivas</span>
+          <strong>Hard</strong>
+          <span>Aggressive</span>
         </button>
         <button class="diff-btn" data-diff="nightmare">
-          <strong>Pesadelo</strong>
-          <span>Sobrevivência extrema</span>
+          <strong>Nightmare</strong>
+          <span>Extreme</span>
         </button>
       </div>
 
-      <div class="start-options-grid">
-        <div class="start-opt">
-          <label for="start-mode-select">CONTROLE</label>
-          <select id="start-mode-select" class="start-select">
-            <option value="auto">🤖 Autônomo (IA)</option>
-            <option value="manual">🎮 Manual (WASD)</option>
-          </select>
+      <details class="start-advanced">
+        <summary>⚙️ Advanced Options</summary>
+        <div class="start-options-grid">
+          <div class="start-opt">
+            <label for="start-mode-select">CONTROL</label>
+            <select id="start-mode-select" class="start-select">
+              <option value="auto">🤖 Auto-Pilot (AI)</option>
+              <option value="manual">🎮 Manual (WASD)</option>
+            </select>
+          </div>
+          <div class="start-opt">
+            <label for="start-recycle-select">AUTO-RECYCLE</label>
+            <select id="start-recycle-select" class="start-select">
+              <option value="0">Off</option>
+              <option value="1">Common</option>
+              <option value="2">Up to Uncommon</option>
+              <option value="3">Up to Rare</option>
+            </select>
+          </div>
+          <div class="start-opt full-width">
+            <label for="start-autocure-select">AUTO-USE 💉 CURE</label>
+            <select id="start-autocure-select" class="start-select">
+              <option value="0">Manual</option>
+              <option value="80" selected>Auto at 80% ☣</option>
+              <option value="60">Auto at 60% ☣</option>
+            </select>
+          </div>
         </div>
-        <div class="start-opt">
-          <label for="start-recycle-select">AUTO-RECICLAR LOOT</label>
-          <select id="start-recycle-select" class="start-select">
-            <option value="0">Desligado</option>
-            <option value="1">Reciclar Normais</option>
-            <option value="2">Até Verdes</option>
-            <option value="3">Até Azuis</option>
-          </select>
-        </div>
-        <div class="start-opt full-width">
-          <label for="start-autocure-select">AUTO-USAR 💉 CURA</label>
-          <select id="start-autocure-select" class="start-select">
-            <option value="0">Desligado (Manual)</option>
-            <option value="80" selected>Automático em 80% ☣</option>
-            <option value="60">Automático em 60% ☣</option>
-          </select>
-        </div>
-      </div>
+      </details>
 
       <div id="start-gear-summary" class="start-gear-summary hidden"></div>
       <div id="start-death-summary" class="start-death-summary hidden"></div>
 
-      <button id="btn-start-game" class="start-play-btn">▶ INICIAR SOBREVIVÊNCIA</button>
-      <button id="btn-reset" class="start-reset-btn">↺ Reiniciar Todo o Progresso</button>
+      <button id="btn-start-game" class="start-play-btn">▶ PLAY NOW</button>
+      <button id="btn-reset" class="start-reset-btn">↺ Reset Progress</button>
     </div>
   </div>
 
@@ -104,15 +106,15 @@
       <header class="top-hud">
         <div class="hud-group">
           <div class="hud-pill wave-pill">
-            <span class="label">ONDA</span>
+            <span class="label">WAVE</span>
             <strong id="hud-wave">1</strong>
           </div>
           <div class="hud-pill">
-            <span class="label">ABATES</span>
+            <span class="label">KILLS</span>
             <strong id="hud-kills">0</strong>
           </div>
           <div class="hud-pill gold-pill">
-            <span class="label">SUCATA</span>
+            <span class="label">SCRAP</span>
             <strong id="hud-gold">0</strong>
           </div>
         </div>
@@ -311,6 +313,7 @@
 
   <script type="module" src="discord-init.js"></script>
   <script src="game.js?v=20"></script>
+  <script src="polish.js?v=1"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       navigator.serviceWorker.register('./sw.js').catch(() => {});

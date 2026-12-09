@@ -1591,3 +1591,39 @@ body {
     padding: 8px 6px;
   }
 }
+
+/* Commercial Title Screen Polish (CrazyGames Quality Pass) */
+.start-screen {
+  background:
+    linear-gradient(180deg, rgba(6, 10, 18, 0.72) 0%, rgba(10, 14, 24, 0.88) 100%),
+    url('covers/cover_16x9.png') center/cover no-repeat !important;
+}
+.start-card {
+  backdrop-filter: blur(8px);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 32px rgba(220, 38, 38, 0.22);
+}
+.start-advanced {
+  margin: 8px 0 12px;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 10px;
+  padding: 8px 10px;
+  text-align: left;
+}
+.start-advanced summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  color: #cbd5e1;
+  list-style: none;
+}
+.start-advanced[open] summary {
+  margin-bottom: 8px;
+}
+.start-play-btn {
+  animation: pulsePlay 2s ease-in-out infinite;
+}
+@keyframes pulsePlay {
+  0%, 100% { box-shadow: 0 0 16px rgba(34, 197, 94, 0.45); transform: scale(1); }
+  50% { box-shadow: 0 0 28px rgba(34, 197, 94, 0.75); transform: scale(1.02); }
+}
