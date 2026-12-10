@@ -120,25 +120,25 @@
         </div>
 
         <div class="hud-center">
-          <div class="level-badge">NV <span id="hud-level">1</span></div>
-          <div class="xp-bar-wrap" title="Experiência">
+          <div class="level-badge">LV <span id="hud-level">1</span></div>
+          <div class="xp-bar-wrap" title="Experience">
             <div id="xp-bar-fill" class="xp-bar-fill"></div>
           </div>
         </div>
 
         <div class="hud-controls">
-          <button id="btn-mode" class="ctrl-btn" title="Alternar entre Autônomo e Manual (WASD / Joystick)">🤖 Auto</button>
-          <button id="btn-mute" class="ctrl-btn" title="Som Ligado / Mudo">🔊</button>
-          <button id="btn-speed" class="ctrl-btn" title="Velocidade do jogo">1x</button>
-          <button id="btn-pause" class="ctrl-btn" title="Pausar / Continuar">⏸</button>
-          <button id="btn-toggle-panel" class="ctrl-btn active" title="Abrir / Fechar Painel de Evolução">📋 Menu</button>
+          <button id="btn-mode" class="ctrl-btn" title="Toggle Auto-Pilot / Manual (WASD)">🤖 Auto</button>
+          <button id="btn-mute" class="ctrl-btn" title="Sound On / Mute">🔊</button>
+          <button id="btn-speed" class="ctrl-btn" title="Game Speed">1x</button>
+          <button id="btn-pause" class="ctrl-btn" title="Pause / Resume">⏸</button>
+          <button id="btn-toggle-panel" class="ctrl-btn active" title="Open / Close Upgrades">📋 Menu</button>
         </div>
       </header>
 
-      <!-- Barra de Boss (aparece apenas em ondas de chefe) -->
+      <!-- Boss Bar -->
       <div id="boss-bar-container" class="boss-bar-container hidden">
         <div class="boss-bar-label">
-          <span>⚠ CHEFE DA ONDA</span>
+          <span>⚠ WAVE BOSS</span>
           <span id="boss-hp-text">0 / 0</span>
         </div>
         <div class="boss-bar-track">
@@ -163,36 +163,36 @@
 
         <div id="toast-banner" class="toast-banner hidden"></div>
 
-        <!-- Overlay de Game Over -->
+        <!-- Game Over Overlay -->
         <div id="gameover-overlay" class="gameover-overlay hidden">
           <div class="gameover-card">
             <h2 class="gameover-title">GAME OVER</h2>
-            <p id="gameover-reason" class="gameover-reason">Abatido na Onda 1</p>
-            <p class="gameover-sub">Seus equipamentos e injeções de cura foram mantidos!</p>
-            <button id="btn-gameover-revive" class="start-play-btn" style="background:linear-gradient(90deg,#238636,#3fb950);margin-bottom:8px;">📺 REVIVER NA MESMA ONDA (ANÚNCIO)</button>
-            <button id="btn-gameover-home" class="start-play-btn">↩ VOLTAR PARA O INÍCIO</button>
+            <p id="gameover-reason" class="gameover-reason">Defeated on Wave 1</p>
+            <p class="gameover-sub">Your equipped gear and cure injections were saved!</p>
+            <button id="btn-gameover-revive" class="start-play-btn" style="background:linear-gradient(90deg,#238636,#3fb950);margin-bottom:8px;">📺 REVIVE SAME WAVE (AD)</button>
+            <button id="btn-gameover-home" class="start-play-btn">↩ BACK TO MENU</button>
           </div>
         </div>
 
-        <!-- Card de Drop de Proteção (Sem Inventário) -->
+        <!-- Loot Modal -->
         <div id="loot-modal" class="loot-modal hidden">
           <div class="loot-header">
-            <span id="loot-rarity-badge" class="loot-rarity">RARO</span>
-            <strong id="loot-new-name">Colete Tático</strong>
+            <span id="loot-rarity-badge" class="loot-rarity">RARE</span>
+            <strong id="loot-new-name">Tactical Vest</strong>
           </div>
           <div class="loot-compare">
             <div class="loot-col">
-              <span class="loot-col-title">NOVO ITEM</span>
+              <span class="loot-col-title">NEW ITEM</span>
               <div id="loot-new-stats" class="loot-stats"></div>
             </div>
             <div class="loot-col current">
-              <span class="loot-col-title">EQUIPADO ATUAL</span>
+              <span class="loot-col-title">EQUIPPED</span>
               <div id="loot-cur-stats" class="loot-stats"></div>
             </div>
           </div>
           <div class="loot-actions">
-            <button id="btn-loot-equip" class="loot-btn equip">Equipar (Jogar antigo fora)</button>
-            <button id="btn-loot-discard" class="loot-btn discard">Descartar</button>
+            <button id="btn-loot-equip" class="loot-btn equip">Equip</button>
+            <button id="btn-loot-discard" class="loot-btn discard">Scrap</button>
           </div>
         </div>
       </div>
@@ -215,73 +215,71 @@
         </div>
         <div class="ai-status">
           <span class="status-dot"></span>
-          <span id="ai-state-text">IA Autônoma: Patrulhando</span>
+          <span id="ai-state-text">Auto-Pilot: Patrolling</span>
         </div>
       </footer>
     </main>
 
-    <!-- Painel Lateral / Inferior com 5 Abas -->
+    <!-- Upgrades Panel -->
     <aside class="upgrade-panel">
       <div class="panel-header">
         <div class="panel-header-top">
-          <h1>EVOLUÇÃO</h1>
+          <h1>UPGRADES</h1>
           <div class="buy-mult-group">
             <button class="buy-mult-btn active" data-mult="1">x1</button>
             <button class="buy-mult-btn" data-mult="5">x5</button>
-            <button class="buy-mult-btn" data-mult="max">Máx</button>
-            <button id="btn-close-panel" class="ctrl-btn danger" title="Fechar Menu">✕</button>
+            <button class="buy-mult-btn" data-mult="max">Max</button>
+            <button id="btn-close-panel" class="ctrl-btn danger" title="Close Menu">✕</button>
           </div>
         </div>
         <div class="auto-upg-row">
           <span class="panel-sub">Auto-Upgrade:</span>
           <select id="auto-upgrade-select" class="auto-upg-select">
-            <option value="off">Desligado</option>
-            <option value="balanced">Balanceado</option>
-            <option value="damage">Foco Dano</option>
-            <option value="defense">Foco Defesa</option>
+            <option value="off">Off</option>
+            <option value="balanced">Balanced</option>
+            <option value="damage">Damage Focus</option>
+            <option value="defense">Defense Focus</option>
           </select>
         </div>
       </div>
 
-      <!-- Barra de 5 Abas -->
       <nav class="panel-tabs" id="panel-tabs">
-        <button class="tab-btn active" data-tab="status">📋 Status</button>
-        <button class="tab-btn" data-tab="items">🎒 Itens</button>
-        <button class="tab-btn" data-tab="attack">🔫 Ataque</button>
-        <button class="tab-btn" data-tab="defense">🛡 Defesa</button>
-        <button class="tab-btn" data-tab="special">⚡ Especiais</button>
+        <button class="tab-btn active" data-tab="status">📋 Stats</button>
+        <button class="tab-btn" data-tab="items">🎒 Gear</button>
+        <button class="tab-btn" data-tab="attack">🔫 Attack</button>
+        <button class="tab-btn" data-tab="defense">🛡 Defense</button>
+        <button class="tab-btn" data-tab="special">⚡ Special</button>
       </nav>
 
-      <!-- Conteúdo das Abas -->
       <div class="tab-content" id="tab-status">
         <div class="stats-summary" id="stats-summary">
-          <div><span>Dano</span><strong id="stat-dmg">12</strong></div>
-          <div><span>Cadência</span><strong id="stat-rate">2.0/s</strong></div>
-          <div><span>Armadura</span><strong id="stat-armor">0%</strong></div>
-          <div><span>Vel.</span><strong id="stat-spd">135</strong></div>
+          <div><span>Damage</span><strong id="stat-dmg">12</strong></div>
+          <div><span>Fire Rate</span><strong id="stat-rate">2.0/s</strong></div>
+          <div><span>Armor</span><strong id="stat-armor">0%</strong></div>
+          <div><span>Speed</span><strong id="stat-spd">135</strong></div>
         </div>
         <div id="full-stats-panel" class="full-stats-panel"></div>
       </div>
 
       <div class="tab-content hidden" id="tab-items">
         <div class="gear-bar" id="gear-bar">
-          <div class="gear-slot" id="slot-weapon" title="Arma">
+          <div class="gear-slot" id="slot-weapon" title="Weapon">
             <span class="gear-icon">🔫</span>
-            <span class="gear-label">Vazio</span>
+            <span class="gear-label">Empty</span>
           </div>
-          <div class="gear-slot" id="slot-helmet" title="Capacete">
+          <div class="gear-slot" id="slot-helmet" title="Helmet">
             <span class="gear-icon">⛑️</span>
-            <span class="gear-label">Vazio</span>
+            <span class="gear-label">Empty</span>
           </div>
-          <div class="gear-slot" id="slot-vest" title="Colete">
+          <div class="gear-slot" id="slot-vest" title="Vest">
             <span class="gear-icon">🦺</span>
-            <span class="gear-label">Vazio</span>
+            <span class="gear-label">Empty</span>
           </div>
-          <div class="gear-slot" id="slot-boots" title="Botas">
+          <div class="gear-slot" id="slot-boots" title="Boots">
             <span class="gear-icon">🥾</span>
-            <span class="gear-label">Vazio</span>
+            <span class="gear-label">Empty</span>
           </div>
-          <button class="gear-slot cure-slot" id="slot-cure" title="Injeção de Cura (Clique para usar)">
+          <button class="gear-slot cure-slot" id="slot-cure" title="Cure Injection (Click to use)">
             <span class="gear-icon">💉</span>
             <span class="gear-label">0</span>
           </button>
@@ -299,15 +297,15 @@
 
   <div id="gear-tooltip" class="gear-tooltip hidden"></div>
 
-  <!-- Modal de Ranking -->
+  <!-- Leaderboard Modal -->
   <div id="ranking-modal" class="ranking-modal hidden">
     <div class="ranking-card">
       <div class="ranking-header">
-        <h2>🏆 RANKING DE SOBREVIVENTES</h2>
+        <h2>🏆 SURVIVOR LEADERBOARD</h2>
         <button id="btn-close-ranking" class="ctrl-btn danger">✕</button>
       </div>
       <div id="ranking-list" class="ranking-list"></div>
-      <p class="ranking-note">Cada nome de jogador salva seu próprio progresso automaticamente.</p>
+      <p class="ranking-note">Each survivor name saves its own progress locally.</p>
     </div>
   </div>
 
